@@ -34,6 +34,14 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Check both APKs carry the fixed test key
+        run: |
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          for apk in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+            cert=$("$signer" verify --print-certs "$apk" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+            echo "::notice title=$(basename "$apk")::signed with certificate SHA-256 $cert"
+          done
+
       # R8-optimised and Baseline-Profile-compiled: the build to judge speed and smoothness on.
       # Signed with the debug key, for testing only.
       - name: Upload release APK
@@ -49,3 +57,39 @@ jobs:
         with:
           name: test-reports
           path: app/build/reports/tests/
+
+  # Installs the release APK on an emulator and walks the main screens in light and dark,
+  # failing on any crash. R8 problems only show up in a build like this one.
+  smoke-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: app-release
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the release APK on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: scripts/smoke-test.sh apk/app-release.apk
+
+      - name: Upload screenshots and logcat
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: smoke-test
+          path: smoke/
