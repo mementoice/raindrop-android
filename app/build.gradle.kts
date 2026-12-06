@@ -6,7 +6,12 @@ plugins {
 
 android {
     namespace = "com.dinesh.raindrop"
-    compileSdk = 37
+    // Compose 1.13 (BOM 2026.11.01) needs the Android 17 minor SDK release, API 37.1.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.dinesh.raindrop"

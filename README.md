@@ -23,7 +23,7 @@ Checked on 2026-12-06. All live in `gradle/libs.versions.toml`.
 | Kotlin | 2.5.0 |
 | Gradle | 9.9.3 |
 | Compose BOM | 2026.11.01 |
-| compileSdk / targetSdk / minSdk | 37 / 37 / 26 |
+| compileSdk / targetSdk / minSdk | 37.1 / 37 / 26 |
 | Navigation Compose | 2.10.2 (type-safe routes) |
 | Lifecycle | 2.11.1 |
 | Coil | 3.6.3 |
