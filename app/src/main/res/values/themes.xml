@@ -1,0 +1,13 @@
+<resources>
+    <!-- Window theme only; Compose draws everything else (see ui/theme/Theme.kt). -->
+    <style name="Theme.Raindrop" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+
+    <style name="Theme.Raindrop.Share" parent="Theme.Raindrop">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

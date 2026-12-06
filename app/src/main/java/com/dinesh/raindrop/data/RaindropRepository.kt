@@ -1,0 +1,47 @@
+package com.dinesh.raindrop.data
+
+import com.dinesh.raindrop.data.model.Collection
+import com.dinesh.raindrop.data.model.NewRaindrop
+import com.dinesh.raindrop.data.model.Raindrop
+import com.dinesh.raindrop.data.model.RaindropPage
+import com.dinesh.raindrop.data.model.RaindropQuery
+import com.dinesh.raindrop.data.model.SystemCounts
+import com.dinesh.raindrop.data.model.Tag
+import com.dinesh.raindrop.data.model.User
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Everything the screens need from Raindrop. Screens only see this interface:
+ * [com.dinesh.raindrop.data.sample.SampleRaindropRepository] backs it today, and an
+ * API-backed class replaces it in AppContainer without touching any screen.
+ */
+interface RaindropRepository {
+
+    /** Goes up by one after every change made through this repository, so open screens know to reload. */
+    val changes: StateFlow<Int>
+
+    /** Checks the token and returns its account. Throws [AuthException] when the token is refused. */
+    suspend fun currentUser(): User
+
+    /** Every collection the user owns, nested ones included (each carries its parent). */
+    suspend fun collections(): List<Collection>
+
+    suspend fun systemCounts(): SystemCounts
+
+    /** One page of bookmarks, counted from 0. */
+    suspend fun raindrops(query: RaindropQuery, page: Int, perPage: Int = RaindropPage.PAGE_SIZE): RaindropPage
+
+    suspend fun raindrop(id: Long): Raindrop
+
+    suspend fun create(draft: NewRaindrop): Raindrop
+
+    suspend fun update(raindrop: Raindrop): Raindrop
+
+    /** Moves a bookmark to Trash, or deletes it for good when it is already there. */
+    suspend fun delete(id: Long)
+
+    /** Tags across all collections, with how many bookmarks carry each. */
+    suspend fun tags(): List<Tag>
+}
+
+class AuthException(message: String) : Exception(message)
