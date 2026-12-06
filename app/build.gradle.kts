@@ -18,20 +18,37 @@ android {
         applicationId = "com.dinesh.raindrop"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        // CI numbers each build, so a newer APK always installs over an older one.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        // One fixed test key for every build, so updates install in place. See signing/README.md.
+        create("test") {
+            storeFile = rootProject.file("signing/test.keystore")
+            storePassword = "android"
+            keyAlias = "raindroptest"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            // A separate app id, so the debug and release builds can sit side by side on one phone.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            signingConfig = signingConfigs.getByName("test")
+        }
         release {
             // R8 full mode: shrinks, optimizes and inlines, which is where most of Compose's
             // release speed comes from. Judge smoothness on this build, never on debug.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so the release build installs for testing. Swap in a
+            // Signed with the test key so the release build installs for testing. Swap in a
             // real upload key (kept out of the repository) before publishing anywhere.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("test")
         }
     }
 

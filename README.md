@@ -58,8 +58,9 @@ nothing swaps in after the first frame. Their licences are in `third_party/fonts
 
 - **Judge it on the release APK.** Debug builds run Compose unoptimised and feel noticeably
   slower. The release build has R8 full mode with resource shrinking, a Baseline Profile and
-  profileinstaller. CI signs it with the debug key so it installs for testing; use a real upload
-  key, kept out of this repository, before publishing.
+  profileinstaller. CI signs both builds with a fixed test key (`signing/`), so each new build
+  installs over the last; use a real upload key, kept out of this repository, before publishing.
+  The debug build installs as a separate app ("com.dinesh.raindrop.debug").
 - Lists: stable keys and `contentType` on every lazy list, skeleton rows while the first page
   loads, `animateItem` on collection rows.
 - State: UI state classes are `@Immutable`, `compose-stability.conf` marks the models, lists and
