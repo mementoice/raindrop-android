@@ -83,8 +83,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Android 15, and Android 17, which is what Dinesh's phone runs.
-        api: [35, 37]
+        # Android 15 and 16. CI has no Android 17 emulator image yet.
+        api: [35, 36]
     name: smoke-test (Android API ${{ matrix.api }})
     steps:
       - uses: actions/checkout@v5
