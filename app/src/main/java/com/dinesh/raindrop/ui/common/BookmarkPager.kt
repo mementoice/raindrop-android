@@ -80,6 +80,17 @@ class BookmarkPager(
     private fun fetchFirstPage(query: RaindropQuery) {
         job?.cancel()
         job = scope.launch {
+            // Nothing on screen yet: show the offline copy at once, then swap in the fresh page.
+            if (_state.value.items.isEmpty()) {
+                repository.cachedRaindrops(query, 0)?.let { cached ->
+                    _state.value = PagedBookmarks(
+                        items = cached.items,
+                        total = cached.total,
+                        isRefreshing = true,
+                        loaded = true,
+                    )
+                }
+            }
             try {
                 val page = repository.raindrops(query, 0)
                 nextPage = 1

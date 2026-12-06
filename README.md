@@ -1,15 +1,17 @@
 # Raindrop Client (Android)
 
-A Kotlin and Jetpack Compose client for Raindrop.io bookmarks. This first version is the UI only:
-every screen runs on in-memory sample data behind a repository interface, and the Raindrop API
-comes next.
+A Kotlin and Jetpack Compose client for Raindrop.io bookmarks. It talks to the Raindrop REST API
+with a personal test token, keeps an offline copy in Room so lists open at once, and has a demo
+mode on built-in sample data.
 
 ## Open it
 
 1. In Android Studio, choose **File > Open** and pick this folder (the one with `settings.gradle.kts`).
 2. Let Gradle sync. The wrapper downloads Gradle 9.9.3, and Studio installs Android SDK 37 if it's missing.
 3. Run the **app** configuration on a device or emulator (Android 8.0, API 26, or newer).
-4. On the sign-in screen, paste anything: sample data accepts any token.
+4. Sign in with a test token: on app.raindrop.io open **Settings > Integrations**, create an app,
+   open it and copy its **Test token**, then paste it on the app's sign-in screen. Or tap
+   **Try with sample data** for demo mode.
 
 To try the share menu, open a page in Chrome, tap **Share**, and pick **Save to Raindrop**.
 
@@ -111,8 +113,18 @@ version:
 
 GitHub Actions builds both APKs on every push to `main` (`.github/workflows/android.yml`).
 
+## How the data layer works
+
+- `data/api/RaindropApi.kt`: one function per REST call, on OkHttp, decoding straight into the
+  models. A `RateLimiter` keeps it under Raindrop's 120 requests a minute and waits out a 429.
+- `data/cache/`: a Room database holding the last answer for each list, collection set, tag list
+  and bookmark. Screens draw from it first, then from the network; offline, reads fall back to it.
+- `data/api/ApiRaindropRepository.kt`: the API plus the cache behind `RaindropRepository`.
+- `data/SessionRepository.kt`: sends calls to the account, or to sample data in demo mode.
+- `data/auth/DataStoreTokenStore.kt`: the token, in DataStore in app-private storage. It is never
+  logged and is not in this repo; signing out forgets it and the offline copy.
+
 ## Next
 
-- Raindrop API client (Retrofit or Ktor), with the token from `TokenStore`.
 - OAuth sign-in in place of the pasted token.
 - Store the token with Android Keystore before a release build.

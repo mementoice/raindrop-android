@@ -25,18 +25,15 @@ class BaselineProfileGenerator {
         pressHome()
         startActivityAndWait()
 
-        // The sample data takes any token; the real API will need one in the instrumentation args.
-        device.findObject(By.clazz("android.widget.EditText"))?.let { field ->
-            field.text = "baseline-profile"
-            device.findObject(By.text("Sign in"))?.click()
-        }
-        device.wait(Until.hasObject(By.text("All")), 10_000)
+        // Demo mode walks the same screens on sample data, so no account is needed.
+        device.findObject(By.text("Try with sample data"))?.click()
+        device.wait(Until.hasObject(By.text("All bookmarks")), 10_000)
 
         device.findObject(By.scrollable(true))?.fling(Direction.DOWN)
         device.findObject(By.scrollable(true))?.fling(Direction.UP)
         device.waitForIdle()
 
-        device.findObject(By.text("All"))?.click()
+        device.findObject(By.text("All bookmarks"))?.click()
         device.wait(Until.hasObject(By.scrollable(true)), 5_000)
         device.waitForIdle()
         repeat(2) { device.findObject(By.scrollable(true))?.fling(Direction.DOWN) }

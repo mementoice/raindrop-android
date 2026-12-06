@@ -55,6 +55,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.data.RaindropRepository
+import com.dinesh.raindrop.data.model.Collection
 import com.dinesh.raindrop.data.model.SystemCollection
 import com.dinesh.raindrop.data.model.SystemCounts
 import com.dinesh.raindrop.ui.common.metaTime
@@ -69,6 +70,8 @@ import com.dinesh.raindrop.ui.theme.CollectionTint
 import com.dinesh.raindrop.ui.theme.CountStyle
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,6 +99,12 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
     private var expandedFromServer = false
 
     init {
+        viewModelScope.launch {
+            // The offline copy first, so the screen opens full; the network answer replaces it.
+            val collections = repository.cachedCollections()
+            val counts = repository.cachedSystemCounts()
+            if (collections != null && counts != null && !_state.value.loaded) show(collections, counts, syncedAt = null)
+        }
         refresh()
         viewModelScope.launch { repository.changes.drop(1).collect { refresh() } }
     }
@@ -104,27 +113,34 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
         _state.update { it.copy(refreshing = true, error = null) }
         viewModelScope.launch {
             try {
-                val collections = repository.collections()
-                val counts = repository.systemCounts()
-                val tree = collections.toTree()
-                _state.update { s ->
-                    // Start from Raindrop's own expanded flags, then keep whatever the user toggles here.
-                    val expanded = if (expandedFromServer) s.expanded
-                    else collections.filter { it.expanded }.map { it.id }.toSet()
-                    expandedFromServer = true
-                    s.copy(
-                        tree = tree,
-                        counts = counts,
-                        expanded = expanded,
-                        syncedAt = Instant.now(),
-                        refreshing = false,
-                    )
+                val (collections, counts) = coroutineScope {
+                    val c = async { repository.collections() }
+                    val n = async { repository.systemCounts() }
+                    c.await() to n.await()
                 }
+                show(collections, counts, syncedAt = Instant.now())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(refreshing = false, error = e.message ?: "Couldn't load collections") }
             }
+        }
+    }
+
+    private fun show(collections: List<Collection>, counts: SystemCounts, syncedAt: Instant?) {
+        val tree = collections.toTree()
+        _state.update { s ->
+            // Start from Raindrop's own expanded flags, then keep whatever the user toggles here.
+            val expanded = if (expandedFromServer) s.expanded
+            else collections.filter { it.expanded }.map { it.id }.toSet()
+            expandedFromServer = true
+            s.copy(
+                tree = tree,
+                counts = counts,
+                expanded = expanded,
+                syncedAt = syncedAt ?: s.syncedAt,
+                refreshing = s.refreshing && syncedAt == null,
+            )
         }
     }
 

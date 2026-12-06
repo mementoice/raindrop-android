@@ -116,8 +116,14 @@ class SearchViewModel(private val repository: RaindropRepository) : ViewModel() 
     val recent: StateFlow<List<String>> = _recent.asStateFlow()
 
     init {
-        viewModelScope.launch { _tags.value = runCatching { repository.tags() }.getOrDefault(emptyList()) }
-        viewModelScope.launch { _collections.value = runCatching { repository.collections() }.getOrDefault(emptyList()) }
+        viewModelScope.launch {
+            repository.cachedTags()?.let { if (_tags.value.isEmpty()) _tags.value = it }
+            _tags.value = runCatching { repository.tags() }.getOrDefault(_tags.value)
+        }
+        viewModelScope.launch {
+            repository.cachedCollections()?.let { if (_collections.value.isEmpty()) _collections.value = it }
+            _collections.value = runCatching { repository.collections() }.getOrDefault(_collections.value)
+        }
         viewModelScope.launch {
             // Wait for a pause in typing before asking; chip taps go through almost at once.
             _filters.debounce(250).distinctUntilChanged().collect { f ->

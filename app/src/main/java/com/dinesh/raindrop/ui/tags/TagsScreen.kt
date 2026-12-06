@@ -59,6 +59,11 @@ class TagsViewModel(private val repository: RaindropRepository) : ViewModel() {
     val state: StateFlow<TagsState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            repository.cachedTags()?.let { cached ->
+                if (!_state.value.loaded) _state.value = TagsState(tags = cached, loaded = true, refreshing = true)
+            }
+        }
         refresh()
         viewModelScope.launch { repository.changes.drop(1).collect { refresh() } }
     }

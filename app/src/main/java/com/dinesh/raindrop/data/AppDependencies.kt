@@ -2,6 +2,7 @@ package com.dinesh.raindrop.data
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.dinesh.raindrop.data.auth.TokenStore
+import com.dinesh.raindrop.data.auth.isDemo
 
 /** The app's shared objects, built once in AppContainer and handed to screens through [LocalAppDependencies]. */
 class AppDependencies(
@@ -9,9 +10,10 @@ class AppDependencies(
     val tokenStore: TokenStore,
     val cacheManager: CacheManager,
     val appVersion: String,
-    /** True while the repository serves sample data instead of the API. */
-    val usingSampleData: Boolean,
-)
+) {
+    /** True in demo mode, while the app shows sample data instead of an account. */
+    val usingSampleData: Boolean get() = tokenStore.isDemo
+}
 
 val LocalAppDependencies = staticCompositionLocalOf<AppDependencies> {
     error("AppDependencies not provided")

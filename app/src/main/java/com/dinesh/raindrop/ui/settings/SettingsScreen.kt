@@ -46,6 +46,7 @@ import com.dinesh.raindrop.data.AppDependencies
 import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.data.model.User
 import com.dinesh.raindrop.ui.common.formatBytes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,7 +65,13 @@ class SettingsViewModel(private val deps: AppDependencies) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            val user = runCatching { deps.repository.currentUser() }.getOrNull()
+            val user = try {
+                deps.repository.currentUser()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             _state.update { it.copy(user = user, cacheBytes = deps.cacheManager.sizeBytes()) }
         }
     }
@@ -129,7 +136,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             SectionLabel("Storage")
             ListItem(
-                headlineContent = { Text("Image cache") },
+                headlineContent = { Text("Offline copy and images") },
                 supportingContent = {
                     Text(state.cacheBytes?.let { formatBytes(it) } ?: "Checking…")
                 },
@@ -143,7 +150,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             ListItem(
                 headlineContent = { Text("Data source") },
                 supportingContent = {
-                    Text(if (deps.usingSampleData) "Sample data. The Raindrop API isn't connected yet." else "Raindrop API")
+                    Text(if (deps.usingSampleData) "Sample data (demo mode)" else "Your Raindrop account")
                 },
                 leadingContent = { Icon(Icons.Outlined.Storage, contentDescription = null) },
             )
@@ -171,7 +178,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
             title = { Text("Sign out?") },
-            text = { Text("The app forgets your token. Your bookmarks stay in Raindrop.") },
+            text = { Text("The app forgets your token and its offline copy. Your bookmarks stay in Raindrop.") },
             confirmButton = {
                 TextButton(onClick = { confirmSignOut = false; vm.signOut() }) { Text("Sign out") }
             },

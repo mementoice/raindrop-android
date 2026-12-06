@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dinesh.raindrop.data.AuthException
 import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.data.RaindropRepository
+import com.dinesh.raindrop.data.auth.DEMO_TOKEN
 import com.dinesh.raindrop.data.auth.TokenStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,6 +72,10 @@ class SignInViewModel(
             _state.update { it.copy(error = "Paste your token first") }
             return
         }
+        if (trimmed == DEMO_TOKEN) {
+            _state.update { it.copy(error = "That isn't a Raindrop token") }
+            return
+        }
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             tokenStore.save(trimmed)
@@ -84,6 +90,12 @@ class SignInViewModel(
                 _state.update { it.copy(busy = false, error = message ?: "Couldn't sign in") }
             }
         }
+    }
+
+    /** Demo mode: the app runs on built-in sample data, with no account. */
+    fun tryDemo() {
+        tokenStore.save(DEMO_TOKEN)
+        _state.update { it.copy(signedIn = true) }
     }
 }
 
@@ -108,8 +120,9 @@ fun SignInScreen(onSignedIn: () -> Unit) {
         ) {
             Text("Sign in to Raindrop", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "For now, paste a test token. In Raindrop on the web, open Settings, then Integrations, " +
-                    "create an app, and copy its test token.",
+                "Paste a test token from your Raindrop account. On app.raindrop.io, open Settings, " +
+                    "then Integrations, create an app, open it, and copy its Test token. " +
+                    "It stays on this phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -144,12 +157,12 @@ fun SignInScreen(onSignedIn: () -> Unit) {
                     Text("Sign in")
                 }
             }
-            if (deps.usingSampleData) {
-                Text(
-                    "The app is running on sample data, so any token works.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            TextButton(
+                onClick = vm::tryDemo,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Try with sample data")
             }
         }
     }

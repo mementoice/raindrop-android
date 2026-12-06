@@ -71,19 +71,13 @@ def step(name):
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/com.dinesh.raindrop.MainActivity")
 step("launch")
 
-field = find(cls="android.widget.EditText", timeout=8)
-if field is not None:
-    tap(field)
-    adb("shell", "input", "text", "smoke-test-token")
-    adb("shell", "input", "keyevent", "111")  # hide the keyboard
-    button = find(text="Sign in")
-    if button is None:
-        print("::error title=Smoke test::No Sign in button")
-        sys.exit(1)
-    tap(button)
-    step("sign-in")
+# Demo mode runs on the built-in sample data, so the test needs no Raindrop account or token.
+demo = find(text="Try with sample data", timeout=8)
+if demo is not None:
+    tap(demo)
+    step("sign-in (demo mode)")
 
-all_tile = find(text="All", timeout=15)
+all_tile = find(text="All bookmarks", timeout=15)
 if all_tile is None:
     print("::error title=Smoke test::Collections screen never showed")
     sys.exit(1)

@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Everything the screens need from Raindrop. Screens only see this interface:
- * [com.dinesh.raindrop.data.sample.SampleRaindropRepository] backs it today, and an
- * API-backed class replaces it in AppContainer without touching any screen.
+ * [com.dinesh.raindrop.data.api.ApiRaindropRepository] backs it for a signed-in account, and
+ * [com.dinesh.raindrop.data.sample.SampleRaindropRepository] in demo mode.
  */
 interface RaindropRepository {
 
@@ -49,6 +49,17 @@ interface RaindropRepository {
 
     /** Tags across all collections, with how many bookmarks carry each. */
     suspend fun tags(): List<Tag>
+
+    // What the offline cache holds from the last visit, or null. Screens draw these at once,
+    // then replace them with the fresh answer from the calls above.
+
+    suspend fun cachedCollections(): List<Collection>? = null
+
+    suspend fun cachedSystemCounts(): SystemCounts? = null
+
+    suspend fun cachedRaindrops(query: RaindropQuery, page: Int, perPage: Int = RaindropPage.PAGE_SIZE): RaindropPage? = null
+
+    suspend fun cachedTags(): List<Tag>? = null
 }
 
 class AuthException(message: String) : Exception(message)

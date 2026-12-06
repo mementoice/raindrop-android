@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 /*
  * These classes follow the JSON that Raindrop's REST API (api.raindrop.io/rest/v1) returns,
  * field names included, so the network layer can decode straight into them later.
- * Dates stay as the ISO-8601 strings the API sends.
+ * Dates stay as the ISO-8601 strings the API sends. Fields the API sometimes leaves out or
+ * sends as null have defaults, which the API's Json (coerceInputValues) falls back to.
  */
 
 /** A `{"$id": 123}` reference, which the API uses for a parent collection or a bookmark's collection. */
@@ -44,7 +45,7 @@ data class Highlight(
     val text: String,
     val color: String = "yellow",
     val note: String = "",
-    val created: String,
+    val created: String = "",
 )
 
 /** A bookmark. Raindrop's API calls these "raindrops". */
@@ -52,7 +53,7 @@ data class Highlight(
 data class Raindrop(
     @SerialName("_id") val id: Long,
     val link: String,
-    val title: String,
+    val title: String = "",
     val excerpt: String = "",
     val note: String = "",
     val type: BookmarkType = BookmarkType.Link,
@@ -78,7 +79,7 @@ data class Tag(
 @Serializable
 data class User(
     @SerialName("_id") val id: Long,
-    val fullName: String,
+    val fullName: String = "",
     val email: String,
     val pro: Boolean = false,
 )
