@@ -1,0 +1,188 @@
+package com.dinesh.raindrop.ui.navigation
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+@Immutable
+data class NavBarItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
+
+private val BarHeight = 60.dp
+private val BarPadding = 5.dp
+private val SlotWidth = 84.dp
+private val BarBottomGap = 12.dp
+
+/**
+ * How far a tab screen's list must reach past the bottom of the screen, above the system
+ * navigation bar, so its last row can scroll clear of the floating bar.
+ */
+val FloatingBarClearance = BarHeight + BarBottomGap + 16.dp
+
+/** [FloatingBarClearance] on the tab screens, 0 elsewhere. */
+val LocalFloatingBarClearance = staticCompositionLocalOf { 0.dp }
+
+/**
+ * The bottom navigation: a floating, fully rounded pill of icon-only tabs, inset from the edges,
+ * with a round Add button beside it. Content scrolls behind it.
+ *
+ * The selected tab sits in an inner pill that slides to the tab you pick on an Expressive spring,
+ * stretching a little while it moves. The slide and the stretch run in the layout and draw
+ * phases (offset and graphicsLayer lambdas), so moving it never recomposes the bar.
+ */
+@Composable
+fun FloatingNavBar(
+    items: List<NavBarItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val slideSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val position = remember { Animatable(selectedIndex.coerceAtLeast(0).toFloat()) }
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex >= 0) position.animateTo(selectedIndex.toFloat(), slideSpec)
+    }
+
+    Row(
+        modifier
+            .navigationBarsPadding()
+            .padding(bottom = BarBottomGap),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .height(BarHeight)
+                .clip(CircleShape)
+                .background(colors.surfaceContainerHigh)
+                .border(1.dp, colors.outlineVariant, CircleShape)
+                .padding(BarPadding),
+        ) {
+            if (selectedIndex >= 0) {
+                Box(
+                    Modifier
+                        .offset { IntOffset((position.value * SlotWidth.toPx()).roundToInt(), 0) }
+                        .size(SlotWidth, BarHeight - BarPadding * 2)
+                        .graphicsLayer {
+                            // Squash and stretch with speed: wider and a touch flatter mid-slide.
+                            val stretch = (abs(position.velocity) / 12f).coerceAtMost(0.22f)
+                            scaleX = 1f + stretch
+                            scaleY = 1f - stretch / 3f
+                        }
+                        .clip(CircleShape)
+                        .background(colors.surfaceContainerHighest)
+                        .border(1.dp, colors.outline.copy(alpha = 0.45f), CircleShape),
+                )
+            }
+            Row(Modifier.selectableGroup()) {
+                items.forEachIndexed { index, item ->
+                    NavSlot(
+                        item = item,
+                        selected = index == selectedIndex,
+                        onClick = { onSelect(index) },
+                    )
+                }
+            }
+        }
+
+        val addInteraction = remember { MutableInteractionSource() }
+        val addPressed by addInteraction.collectIsPressedAsState()
+        val addScale = animateFloatAsState(
+            if (addPressed) 0.88f else 1f,
+            MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "addScale",
+        )
+        Box(
+            Modifier
+                .size(BarHeight)
+                .graphicsLayer {
+                    scaleX = addScale.value
+                    scaleY = addScale.value
+                }
+                .clip(CircleShape)
+                .background(colors.surfaceContainerHigh)
+                .border(1.dp, colors.outlineVariant, CircleShape)
+                .clickable(
+                    interactionSource = addInteraction,
+                    indication = ripple(),
+                    role = Role.Button,
+                    onClick = onAdd,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = "Add bookmark", tint = colors.primary)
+        }
+    }
+}
+
+@Composable
+private fun NavSlot(item: NavBarItem, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale = animateFloatAsState(
+        if (pressed) 0.84f else 1f,
+        MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "tabScale",
+    )
+    Box(
+        Modifier
+            .size(SlotWidth, BarHeight - BarPadding * 2)
+            .clip(CircleShape)
+            .selectable(
+                selected = selected,
+                interactionSource = interaction,
+                indication = ripple(),
+                role = Role.Tab,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            if (selected) item.selectedIcon else item.icon,
+            contentDescription = item.label,
+            tint = if (selected) colors.onSurface else colors.onSurfaceVariant,
+            modifier = Modifier.graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            },
+        )
+    }
+}

@@ -4,7 +4,6 @@ package com.dinesh.raindrop.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -45,14 +44,15 @@ fun ScreenTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val lift by animateFloatAsState(if (scrolled) 1f else 0f, tween(200), label = "lift")
+    val motion = MaterialTheme.motionScheme
+    val lift by animateFloatAsState(if (scrolled) 1f else 0f, motion.defaultEffectsSpec(), label = "lift")
     val colors = MaterialTheme.colorScheme
     TopAppBar(
         title = {
             AnimatedVisibility(
                 visible = scrolled,
-                enter = fadeIn(tween(150)) + slideInVertically(tween(200)) { it / 3 },
-                exit = fadeOut(tween(100)) + slideOutVertically(tween(150)) { it / 3 },
+                enter = fadeIn(motion.fastEffectsSpec()) + slideInVertically(motion.fastSpatialSpec()) { it / 2 },
+                exit = fadeOut(motion.fastEffectsSpec()) + slideOutVertically(motion.fastSpatialSpec()) { it / 2 },
             ) {
                 Text(
                     title,

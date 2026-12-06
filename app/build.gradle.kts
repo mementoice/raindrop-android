@@ -63,6 +63,15 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        // Material 3 Expressive: the loading indicator, MaterialShapes and the pull-to-refresh
+        // loading indicator are still marked experimental in Material 3 1.5.
+        optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
+        optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
+    }
+}
+
 composeCompiler {
     // Strong skipping is on by default in Kotlin 2.x. This file adds classes the compiler can't
     // see are immutable (List from kotlin.collections, java.time, the API models), so composables

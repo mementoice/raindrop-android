@@ -25,13 +25,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -89,7 +87,7 @@ fun BookmarkList(
         if (nearEnd && state.items.isNotEmpty()) onLoadMore()
     }
 
-    PullToRefreshBox(
+    RefreshBox(
         isRefreshing = state.isRefreshing && state.loaded,
         onRefresh = {
             haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
@@ -114,9 +112,7 @@ fun BookmarkList(
             }
             if (state.isLoadingMore) {
                 item(key = "more", contentType = STATUS) {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                    }
+                    Loading(Modifier.fillMaxWidth().padding(12.dp), size = 36.dp)
                 }
             }
             if (state.error != null) {

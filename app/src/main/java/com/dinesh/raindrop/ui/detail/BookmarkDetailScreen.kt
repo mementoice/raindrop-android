@@ -4,7 +4,6 @@ package com.dinesh.raindrop.ui.detail
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -36,7 +35,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,7 +42,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedToggleButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -83,6 +81,7 @@ import com.dinesh.raindrop.data.model.Highlight
 import com.dinesh.raindrop.data.model.Raindrop
 import com.dinesh.raindrop.data.model.Ref
 import com.dinesh.raindrop.ui.common.fullDate
+import com.dinesh.raindrop.ui.components.Loading
 import com.dinesh.raindrop.ui.components.CollectionPickerField
 import com.dinesh.raindrop.ui.components.Cover
 import com.dinesh.raindrop.ui.components.MetaText
@@ -281,8 +280,10 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
         bottomBar = {
             AnimatedVisibility(
                 visible = state.dirty,
-                enter = slideInVertically(tween(250)) { it } + fadeIn(tween(150)),
-                exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(120)),
+                enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it } +
+                    fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
             ) {
                 SaveBar(saving = state.saving, onDiscard = { vm.discard(); editing = false }, onSave = vm::save)
             }
@@ -292,7 +293,7 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
         val edits = state.edits
         if (saved == null || edits == null) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (state.error != null) Text(state.error!!) else CircularProgressIndicator()
+                if (state.error != null) Text(state.error!!) else Loading()
             }
             return@Scaffold
         }
@@ -341,18 +342,22 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Expressive buttons: the corners tighten while pressed, on the theme's spring.
                 Button(
                     onClick = { uriHandler.openUri(saved.link) },
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = PaddingValues(horizontal = 22.dp),
                     modifier = Modifier.height(44.dp),
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
                     Text("Open page", Modifier.padding(start = 8.dp))
                 }
-                OutlinedButton(
-                    onClick = {
+                // A toggle: round while reading, squared off while editing.
+                OutlinedToggleButton(
+                    checked = editing,
+                    onCheckedChange = {
                         haptics.performHapticFeedback(if (editing) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
-                        editing = !editing
+                        editing = it
                     },
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     modifier = Modifier.height(44.dp),
@@ -473,6 +478,7 @@ private fun SaveBar(saving: Boolean, onDiscard: () -> Unit, onSave: () -> Unit) 
             Spacer(Modifier.size(6.dp))
             Button(
                 onClick = onSave,
+                shapes = ButtonDefaults.shapes(),
                 enabled = !saving,
                 colors = ButtonDefaults.buttonColors(),
                 modifier = Modifier.height(44.dp),

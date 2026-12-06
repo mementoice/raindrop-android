@@ -1,22 +1,27 @@
 package com.dinesh.raindrop.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,13 +60,15 @@ import com.dinesh.raindrop.ui.signin.SignInScreen
 import com.dinesh.raindrop.ui.tags.TagsScreen
 import kotlin.reflect.KClass
 
-private data class Tab(val route: Any, val routeClass: KClass<*>, val label: String, val icon: ImageVector)
+private data class Tab(val route: Any, val routeClass: KClass<*>, val item: NavBarItem)
 
 private val tabs = listOf(
-    Tab(CollectionsRoute, CollectionsRoute::class, "Collections", Icons.Outlined.Folder),
-    Tab(SearchRoute, SearchRoute::class, "Search", Icons.Outlined.Search),
-    Tab(TagsRoute, TagsRoute::class, "Tags", Icons.AutoMirrored.Outlined.Label),
+    Tab(CollectionsRoute, CollectionsRoute::class, NavBarItem("Collections", Icons.Outlined.Folder, Icons.Filled.Folder)),
+    Tab(SearchRoute, SearchRoute::class, NavBarItem("Search", Icons.Outlined.Search, Icons.Filled.Search)),
+    Tab(TagsRoute, TagsRoute::class, NavBarItem("Tags", Icons.AutoMirrored.Outlined.Label, Icons.AutoMirrored.Filled.Label)),
 )
+
+private val tabItems = tabs.map { it.item }
 
 private fun NavBackStackEntry.isTab() = tabs.any { destination.hasRoute(it.routeClass) }
 
@@ -108,39 +114,16 @@ fun RaindropNavHost(
     val destination = backStackEntry?.destination
     val showBottomBar = backStackEntry?.isTab() == true
 
-    Scaffold(
-        // Screens handle their own insets; this Scaffold only reserves room for the bottom bar.
-        contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            AnimatedVisibility(
-                visible = showBottomBar,
-                enter = slideInVertically(tween(250)) { it },
-                exit = slideOutVertically(tween(200)) { it },
-            ) {
-                NavigationBar {
-                    tabs.forEach { tab ->
-                        val selected = destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                navController.navigate(tab.route) {
-                                    // Collections is always the root of the signed-in graph.
-                                    popUpTo(CollectionsRoute) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
-                        )
-                    }
-                }
-            }
-        },
-    ) { padding ->
+    val selectedTab = tabs.indexOfFirst { tab -> destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true }
+
+    // No Scaffold here: each screen draws edge to edge with its own insets, and the floating bar
+    // sits on top, so lists scroll behind it.
+    Box(Modifier.fillMaxSize()) {
         SharedTransitionLayout {
-            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            CompositionLocalProvider(
+                LocalSharedTransitionScope provides this,
+                LocalFloatingBarClearance provides FloatingBarClearance,
+            ) {
                 NavHost(
                     navController = navController,
                     startDestination = startDestination,
@@ -148,7 +131,7 @@ fun RaindropNavHost(
                     exitTransition = motion.exit,
                     popEnterTransition = motion.popEnter,
                     popExitTransition = motion.popExit,
-                    modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+                    modifier = Modifier.fillMaxSize(),
                 ) {
                     screen<SignInRoute> {
                         SignInScreen(onSignedIn = {
@@ -162,7 +145,7 @@ fun RaindropNavHost(
                         screen<CollectionsRoute> {
                             CollectionsScreen(
                                 onOpenCollection = { id, title -> navController.navigate(BookmarksRoute(id, title)) },
-                                onAdd = { addInto = SystemCollection.UNSORTED },
+                                onOpenBookmark = { navController.navigate(BookmarkDetailRoute(it)) },
                                 onSearch = {
                                     navController.navigate(SearchRoute) {
                                         popUpTo(CollectionsRoute) { saveState = true }
@@ -203,6 +186,44 @@ fun RaindropNavHost(
                         }
                     }
                 }
+            }
+        }
+
+        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        AnimatedVisibility(
+            visible = showBottomBar,
+            enter = slideInVertically(spatial) { it } + fadeIn(effects),
+            exit = slideOutVertically(spatial) { it } + fadeOut(effects),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            Box(contentAlignment = Alignment.BottomCenter) {
+                // A soft fade under the bar, so rows passing behind it don't fight with the icons.
+                val surface = MaterialTheme.colorScheme.surface
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface.copy(alpha = 0.92f)))),
+                )
+                FloatingNavBar(
+                    items = tabItems,
+                    selectedIndex = selectedTab,
+                    onSelect = { index ->
+                        val tab = tabs[index]
+                        if (index != selectedTab) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        navController.navigate(tab.route) {
+                            // Collections is always the root of the signed-in graph.
+                            popUpTo(CollectionsRoute) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onAdd = {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        addInto = SystemCollection.UNSORTED
+                    },
+                    modifier = Modifier.padding(top = 24.dp),
+                )
             }
         }
     }

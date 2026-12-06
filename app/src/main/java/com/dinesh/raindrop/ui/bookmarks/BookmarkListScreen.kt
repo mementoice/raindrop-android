@@ -19,13 +19,14 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import com.dinesh.raindrop.ui.common.PagedBookmarks
 import com.dinesh.raindrop.ui.components.BookmarkList
 import com.dinesh.raindrop.ui.components.BookmarkRow
 import com.dinesh.raindrop.ui.components.EmptyState
+import com.dinesh.raindrop.ui.components.FilterToggle
 import com.dinesh.raindrop.ui.components.MetaText
 import com.dinesh.raindrop.ui.components.ScreenTopBar
 import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
@@ -146,12 +148,14 @@ fun BookmarkListScreen(
         },
         floatingActionButton = {
             if (!isTrash) {
-                FloatingActionButton(
+                // A medium FAB cut as a nine-sided cookie, one of the Expressive shapes.
+                MediumFloatingActionButton(
                     onClick = { onAdd(if (collectionId > 0) collectionId else SystemCollection.UNSORTED) },
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
-                    Icon(Icons.Outlined.Add, contentDescription = "Add bookmark")
+                    Icon(Icons.Outlined.Add, contentDescription = "Add bookmark", modifier = Modifier.size(28.dp))
                 }
             }
         },
@@ -161,8 +165,9 @@ fun BookmarkListScreen(
             onRefresh = vm::refresh,
             onLoadMore = vm::loadMore,
             listState = listState,
-            contentPadding = PaddingValues(bottom = 96.dp),
-            modifier = Modifier.padding(padding),
+            // Edge to edge: rows run on behind the gesture area and stop clear of the FAB.
+            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 112.dp),
+            modifier = Modifier.padding(top = padding.calculateTopPadding()),
             header = {
                 item(key = "title", contentType = "header") {
                     Column(
@@ -209,27 +214,17 @@ private fun TypeChips(selected: BookmarkType?, total: Int?, onSelect: (BookmarkT
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "all") {
-            FilterChip(
-                selected = selected == null,
+            FilterToggle(
+                checked = selected == null,
                 onClick = { onSelect(null) },
-                label = { Text(if (total != null) "All $total" else "All") },
-                leadingIcon = if (selected == null) {
-                    { Icon(Icons.Outlined.Check, contentDescription = null, Modifier.size(16.dp)) }
-                } else {
-                    null
-                },
+                label = if (total != null) "All $total" else "All",
             )
         }
         items(BookmarkType.entries, key = { it.name }) { type ->
-            FilterChip(
-                selected = selected == type,
+            FilterToggle(
+                checked = selected == type,
                 onClick = { onSelect(if (selected == type) null else type) },
-                label = { Text(type.plural) },
-                leadingIcon = if (selected == type) {
-                    { Icon(Icons.Outlined.Check, contentDescription = null, Modifier.size(16.dp)) }
-                } else {
-                    null
-                },
+                label = type.plural,
             )
         }
     }

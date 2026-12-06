@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Inbox
@@ -28,14 +28,14 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -43,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -56,16 +58,21 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.data.RaindropRepository
 import com.dinesh.raindrop.data.model.Collection
+import com.dinesh.raindrop.data.model.Raindrop
+import com.dinesh.raindrop.data.model.RaindropQuery
 import com.dinesh.raindrop.data.model.SystemCollection
 import com.dinesh.raindrop.data.model.SystemCounts
 import com.dinesh.raindrop.ui.common.metaTime
 import com.dinesh.raindrop.ui.components.CollectionNode
 import com.dinesh.raindrop.ui.components.CollectionTile
+import com.dinesh.raindrop.ui.components.Cover
+import com.dinesh.raindrop.ui.components.RefreshBox
 import com.dinesh.raindrop.ui.components.MetaText
 import com.dinesh.raindrop.ui.components.ScreenTopBar
 import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
 import com.dinesh.raindrop.ui.components.toTree
 import com.dinesh.raindrop.ui.components.visible
+import com.dinesh.raindrop.ui.navigation.LocalFloatingBarClearance
 import com.dinesh.raindrop.ui.theme.CollectionTint
 import com.dinesh.raindrop.ui.theme.CountStyle
 import java.time.Instant
@@ -87,11 +94,14 @@ data class CollectionsState(
     val syncedAt: Instant? = null,
     val refreshing: Boolean = false,
     val error: String? = null,
+    val recent: List<Raindrop> = emptyList(),
 ) {
     val loaded: Boolean get() = counts != null
     val visibleTree: List<CollectionNode> get() = tree.visible(expanded)
     val topLevelCount: Int get() = tree.count { it.depth == 0 }
 }
+
+private const val RECENT = 10
 
 class CollectionsViewModel(private val repository: RaindropRepository) : ViewModel() {
     private val _state = MutableStateFlow(CollectionsState())
@@ -104,6 +114,8 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
             val collections = repository.cachedCollections()
             val counts = repository.cachedSystemCounts()
             if (collections != null && counts != null && !_state.value.loaded) show(collections, counts, syncedAt = null)
+            val recent = repository.cachedRaindrops(RaindropQuery(), page = 0)
+            if (recent != null && _state.value.recent.isEmpty()) _state.update { it.copy(recent = recent.items.take(RECENT)) }
         }
         refresh()
         viewModelScope.launch { repository.changes.drop(1).collect { refresh() } }
@@ -123,6 +135,17 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(refreshing = false, error = e.message ?: "Couldn't load collections") }
+            }
+        }
+        // The newest bookmarks, for the carousel. The same request as the first page of All
+        // bookmarks, so it shares that page's offline copy. A failure here only hides the row.
+        viewModelScope.launch {
+            try {
+                val page = repository.raindrops(RaindropQuery(), page = 0)
+                _state.update { it.copy(recent = page.items.take(RECENT)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
             }
         }
     }
@@ -153,7 +176,7 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
 @Composable
 fun CollectionsScreen(
     onOpenCollection: (id: Long, title: String) -> Unit,
-    onAdd: () -> Unit,
+    onOpenBookmark: (id: Long) -> Unit,
     onSearch: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -179,27 +202,20 @@ fun CollectionsScreen(
                 },
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAdd,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = "Add bookmark")
-            }
-        },
     ) { padding ->
-        PullToRefreshBox(
+        // Adding lives on the floating bar now, so this screen has no FAB of its own.
+        RefreshBox(
             isRefreshing = state.refreshing && state.loaded,
             onRefresh = {
                 haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                 vm.refresh()
             },
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
         ) {
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(bottom = 96.dp),
+                // Rows scroll on behind the floating bar and the gesture area, and stop clear of both.
+                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + LocalFloatingBarClearance.current),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header", contentType = "header") {
@@ -237,6 +253,11 @@ fun CollectionsScreen(
                             onClick = { onOpenCollection(SystemCollection.UNSORTED, "Unsorted") },
                             modifier = Modifier.weight(1f),
                         )
+                    }
+                }
+                if (state.recent.isNotEmpty()) {
+                    item(key = "recent", contentType = "recent") {
+                        RecentCarousel(state.recent, onOpen = onOpenBookmark)
                     }
                 }
                 item(key = "section", contentType = "section") {
@@ -390,5 +411,57 @@ private fun TrashRow(count: Int, onClick: () -> Unit) {
         }
         Text("Trash", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         Text(count.toString(), style = CountStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * The newest bookmarks as a multi-browse carousel: one large cover, with the next ones shrinking
+ * toward the edge. Covers lead, the way a podcast app leads with artwork.
+ */
+@Composable
+private fun RecentCarousel(items: List<Raindrop>, onOpen: (Long) -> Unit) {
+    Column(Modifier.padding(top = 24.dp)) {
+        MetaText("Recently saved", modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
+        val carousel = rememberCarouselState { items.size }
+        HorizontalMultiBrowseCarousel(
+            state = carousel,
+            preferredItemWidth = 220.dp,
+            itemSpacing = 8.dp,
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            modifier = Modifier.fillMaxWidth().height(196.dp),
+        ) { index ->
+            val raindrop = items[index]
+            val shape = MaterialTheme.shapes.extraLarge
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .maskClip(shape)
+                    .clickable { onOpen(raindrop.id) },
+            ) {
+                Cover(
+                    url = raindrop.cover,
+                    domain = raindrop.domain,
+                    tint = CollectionTint.forCollection(raindrop.collection.id),
+                    shape = shape,
+                    letterSize = 56.sp,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))))
+                        .padding(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 12.dp),
+                ) {
+                    Text(
+                        raindrop.title.ifBlank { raindrop.domain },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }

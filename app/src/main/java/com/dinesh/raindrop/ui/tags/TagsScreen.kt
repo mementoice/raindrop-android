@@ -3,17 +3,18 @@
 package com.dinesh.raindrop.ui.tags
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -21,15 +22,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +39,12 @@ import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.data.RaindropRepository
 import com.dinesh.raindrop.data.model.Tag
 import com.dinesh.raindrop.ui.components.EmptyState
+import com.dinesh.raindrop.ui.components.Loading
+import com.dinesh.raindrop.ui.components.MetaText
+import com.dinesh.raindrop.ui.components.RefreshBox
+import com.dinesh.raindrop.ui.components.ScreenTopBar
+import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
+import com.dinesh.raindrop.ui.navigation.LocalFloatingBarClearance
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -90,51 +96,69 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf("") }
     val shown = state.tags.filter { it.name.contains(filter.trim().removePrefix("#"), ignoreCase = true) }
+    val listState = rememberLazyListState()
+    val scrolled by listState.rememberScrolledPastHeader()
+    val haptics = LocalHapticFeedback.current
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Tags") }) }) { padding ->
-        Column(Modifier.padding(padding)) {
-            OutlinedTextField(
-                value = filter,
-                onValueChange = { filter = it },
-                placeholder = { Text("Filter tags") },
-                leadingIcon = { Icon(Icons.Outlined.FilterList, contentDescription = null) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-            PullToRefreshBox(
-                isRefreshing = state.refreshing && state.loaded,
-                onRefresh = vm::refresh,
+    Scaffold(topBar = { ScreenTopBar(title = "Tags", scrolled = scrolled) }) { padding ->
+        RefreshBox(
+            isRefreshing = state.refreshing && state.loaded,
+            onRefresh = {
+                haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                vm.refresh()
+            },
+            modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
+        ) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + LocalFloatingBarClearance.current),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                item(key = "header", contentType = "header") {
+                    Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp)) {
+                        MetaText(if (state.loaded) "${state.tags.size} tags" else "Loading")
+                        Text(
+                            "Tags",
+                            style = MaterialTheme.typography.headlineLarge,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                        )
+                        OutlinedTextField(
+                            value = filter,
+                            onValueChange = { filter = it },
+                            placeholder = { Text("Filter tags") },
+                            leadingIcon = { Icon(Icons.Outlined.FilterList, contentDescription = null) },
+                            singleLine = true,
+                            shape = CircleShape,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
                 when {
-                    !state.loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                    !state.loaded -> item(key = "loading", contentType = "status") {
+                        Loading(Modifier.fillMaxWidth().padding(top = 48.dp))
                     }
-                    else -> LazyColumn(Modifier.fillMaxSize()) {
-                        if (state.error != null) {
-                            item { EmptyState("Couldn't load tags", state.error) }
-                        } else if (shown.isEmpty()) {
-                            item {
-                                EmptyState(
-                                    if (state.tags.isEmpty()) "No tags yet" else "No tag matches \"$filter\"",
-                                    icon = Icons.AutoMirrored.Outlined.Label,
-                                )
-                            }
-                        }
-                        items(shown, key = { it.name }) { tag ->
-                            ListItem(
-                                headlineContent = { Text("#${tag.name}") },
-                                trailingContent = {
-                                    Text(
-                                        tag.count.toString(),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                },
-                                modifier = Modifier.clickable { onOpenTag(tag.name) },
+                    state.error != null -> item(key = "error", contentType = "status") {
+                        EmptyState("Couldn't load tags", state.error)
+                    }
+                    shown.isEmpty() -> item(key = "empty", contentType = "status") {
+                        EmptyState(
+                            if (state.tags.isEmpty()) "No tags yet" else "No tag matches \"$filter\"",
+                            icon = Icons.AutoMirrored.Outlined.Label,
+                        )
+                    }
+                }
+                items(shown, key = { it.name }, contentType = { "tag" }) { tag ->
+                    ListItem(
+                        headlineContent = { Text("#${tag.name}") },
+                        trailingContent = {
+                            Text(
+                                tag.count.toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        }
-                    }
+                        },
+                        modifier = Modifier.animateItem().clickable { onOpenTag(tag.name) },
+                    )
                 }
             }
         }

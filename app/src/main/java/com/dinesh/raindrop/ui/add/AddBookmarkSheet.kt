@@ -17,7 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -246,11 +248,11 @@ fun AddBookmarkForm(vm: AddBookmarkViewModel, background: Color, modifier: Modif
         Button(
             onClick = vm::save,
             enabled = !state.saving && draft.link.isNotBlank(),
-            shape = CircleShape,
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
             if (state.saving) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                LoadingIndicator(Modifier.size(30.dp), color = LocalContentColor.current)
             } else {
                 Text("Save to $destination", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

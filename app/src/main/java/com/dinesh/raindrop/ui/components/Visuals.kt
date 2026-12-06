@@ -20,7 +20,9 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -102,7 +104,10 @@ fun Cover(
     }
 }
 
-/** The small tinted square with a folder that stands for a collection. */
+/**
+ * The small tinted badge with a folder that stands for a collection. Each tint has its own
+ * Material Expressive shape, so a collection is known by its shape as well as its colour.
+ */
 @Composable
 fun CollectionTile(
     tint: CollectionTint,
@@ -110,10 +115,11 @@ fun CollectionTile(
     size: Dp = 38.dp,
     icon: ImageVector = Icons.Outlined.Folder,
 ) {
+    val shape = tint.badgeShape()
     Box(
         modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.29f))
+            .clip(shape)
             .background(tint.container),
         contentAlignment = Alignment.Center,
     ) {
@@ -191,3 +197,12 @@ fun EmptyState(
         action?.invoke()
     }
 }
+
+@Composable
+private fun CollectionTint.badgeShape(): Shape = when (this) {
+    CollectionTint.Teal -> MaterialShapes.Cookie6Sided
+    CollectionTint.Slate -> MaterialShapes.Clover4Leaf
+    CollectionTint.Green -> MaterialShapes.Sunny
+    CollectionTint.Plum -> MaterialShapes.Cookie4Sided
+    CollectionTint.Ember -> MaterialShapes.SoftBurst
+}.toShape()

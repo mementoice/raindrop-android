@@ -2,7 +2,8 @@ package com.dinesh.raindrop.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -23,7 +24,8 @@ import com.dinesh.raindrop.R
 import kotlin.math.absoluteValue
 
 /*
- * Raindrop for Android, visual design v1 (6 Dec 2026): paper, ink and one vermilion.
+ * Raindrop for Android, visual design v2 (6 Dec 2026): paper, ink and one vermilion, on
+ * Material 3 Expressive (spring motion, expressive shapes and components).
  *
  * Every colour, type style and shape the app uses lives in this file. Screens read them through
  * MaterialTheme or the few named values below and never hard-code their own.
@@ -246,8 +248,11 @@ fun RaindropTheme(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalRaindropExtras provides if (darkTheme) DarkExtras else LightExtras) {
-        MaterialTheme(
+        // Material 3 Expressive: spring-based motion everywhere (MaterialTheme.motionScheme),
+        // with the paper, ink and vermilion colours, the type and the shapes below.
+        MaterialExpressiveTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
+            motionScheme = MotionScheme.expressive(),
             typography = AppTypography,
             shapes = AppShapes,
             content = content,

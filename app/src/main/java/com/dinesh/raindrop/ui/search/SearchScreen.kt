@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,7 +36,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +71,8 @@ import com.dinesh.raindrop.ui.common.BookmarkPager
 import com.dinesh.raindrop.ui.common.PagedBookmarks
 import com.dinesh.raindrop.ui.components.BookmarkList
 import com.dinesh.raindrop.ui.components.EmptyState
+import com.dinesh.raindrop.ui.components.FilterToggle
+import com.dinesh.raindrop.ui.navigation.LocalFloatingBarClearance
 import com.dinesh.raindrop.ui.components.MetaText
 import com.dinesh.raindrop.ui.components.SearchResultRow
 import kotlinx.coroutines.FlowPreview
@@ -234,7 +238,11 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
                 state = results,
                 onRefresh = vm::refresh,
                 onLoadMore = vm::loadMore,
-                contentPadding = PaddingValues(bottom = 16.dp),
+                // Results scroll on behind the floating bar and stop clear of it.
+                contentPadding = PaddingValues(
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                        LocalFloatingBarClearance.current,
+                ),
                 header = {
                     if (results.loaded && results.items.isNotEmpty()) {
                         item(key = "count", contentType = "header") {
@@ -317,11 +325,11 @@ private fun FilterDropdown(
     var open by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     Box {
-        FilterChip(
-            selected = active,
+        FilterToggle(
+            checked = active,
             onClick = { open = true },
-            label = { Text(label) },
-            trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(18.dp)) },
+            label = label,
+            trailingIcon = Icons.Outlined.ArrowDropDown,
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (active) {

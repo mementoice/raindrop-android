@@ -47,7 +47,7 @@ class BaselineProfileGenerator {
         device.waitForIdle()
         device.pressBack()
 
-        device.findObject(By.text("Search"))?.click()
+        device.findObject(By.desc("Search"))?.click()
         device.wait(Until.hasObject(By.clazz("android.widget.EditText")), 5_000)
         device.findObject(By.clazz("android.widget.EditText"))?.text = "design"
         device.waitForIdle()

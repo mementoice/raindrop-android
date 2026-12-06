@@ -16,7 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -148,11 +150,12 @@ fun SignInScreen(onSignedIn: () -> Unit) {
             )
             Button(
                 onClick = { vm.signIn(token) },
+                shapes = ButtonDefaults.shapes(),
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.busy) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    LoadingIndicator(Modifier.size(26.dp), color = LocalContentColor.current)
                 } else {
                     Text("Sign in")
                 }

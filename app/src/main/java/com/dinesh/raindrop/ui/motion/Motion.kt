@@ -5,8 +5,8 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -17,19 +17,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 
 /*
- * Material 3 motion for moving between screens: shared axis X for going deeper and coming back,
- * fade through for switching tabs, and a shared element that carries a bookmark's cover from its
- * row into the detail screen.
+ * Material 3 Expressive motion for moving between screens: springs instead of fixed durations,
+ * so a transition that starts mid-gesture keeps its momentum and settles naturally. Shared axis X
+ * for going deeper and coming back, fade through for switching tabs, and a shared element that
+ * carries a bookmark's cover from its row into the detail screen.
+ *
+ * The NavHost's transition lambdas aren't composable, so the springs repeat the Expressive
+ * scheme's values: spatial (0.8 damping, 380 stiffness; a small, lively overshoot) for movement,
+ * effects (no bounce) for fades and scale.
  */
 
-private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+private fun <T> spatial(visibilityThreshold: T? = null) =
+    spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = visibilityThreshold)
 
-private const val AXIS_MS = 350
+private fun <T> effects() = spring<T>(dampingRatio = 1f, stiffness = 1600f)
+private fun <T> fastEffects() = spring<T>(dampingRatio = 1f, stiffness = 3800f)
+
 private fun axisOffset(width: Int) = width / 10
 
 typealias Transitions<T> = AnimatedContentTransitionScope<NavBackStackEntry>.() -> T
@@ -41,31 +48,26 @@ class ScreenMotion(private val isTab: (NavBackStackEntry) -> Boolean) {
 
     val enter: Transitions<EnterTransition> = {
         if (betweenTabs()) {
-            fadeIn(tween(210, delayMillis = 90, easing = EmphasizedDecelerate)) +
-                scaleIn(tween(210, delayMillis = 90, easing = EmphasizedDecelerate), initialScale = 0.96f)
+            fadeIn(effects()) + scaleIn(spatial(), initialScale = 0.94f)
         } else {
-            slideInHorizontally(tween(AXIS_MS, easing = Emphasized)) { axisOffset(it) } +
-                fadeIn(tween(210, delayMillis = 60, easing = EmphasizedDecelerate))
+            slideInHorizontally(spatial(IntOffset.VisibilityThreshold)) { axisOffset(it) } + fadeIn(effects())
         }
     }
 
     val exit: Transitions<ExitTransition> = {
         if (betweenTabs()) {
-            fadeOut(tween(90, easing = EmphasizedAccelerate))
+            fadeOut(fastEffects())
         } else {
-            slideOutHorizontally(tween(AXIS_MS, easing = Emphasized)) { -axisOffset(it) } +
-                fadeOut(tween(90, easing = EmphasizedAccelerate))
+            slideOutHorizontally(spatial(IntOffset.VisibilityThreshold)) { -axisOffset(it) } + fadeOut(fastEffects())
         }
     }
 
     val popEnter: Transitions<EnterTransition> = {
-        slideInHorizontally(tween(AXIS_MS, easing = Emphasized)) { -axisOffset(it) } +
-            fadeIn(tween(210, delayMillis = 60, easing = EmphasizedDecelerate))
+        slideInHorizontally(spatial(IntOffset.VisibilityThreshold)) { -axisOffset(it) } + fadeIn(effects())
     }
 
     val popExit: Transitions<ExitTransition> = {
-        slideOutHorizontally(tween(AXIS_MS, easing = Emphasized)) { axisOffset(it) } +
-            fadeOut(tween(90, easing = EmphasizedAccelerate))
+        slideOutHorizontally(spatial(IntOffset.VisibilityThreshold)) { axisOffset(it) } + fadeOut(fastEffects())
     }
 }
 
