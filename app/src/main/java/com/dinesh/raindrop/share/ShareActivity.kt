@@ -8,8 +8,6 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -92,19 +90,18 @@ class ShareActivity : ComponentActivity() {
             }
         }
 
-        ModalBottomSheet(onDismissRequest = onDone, sheetState = sheetState) {
-            Column(
+        val background = MaterialTheme.colorScheme.surfaceContainerLow
+        ModalBottomSheet(onDismissRequest = onDone, sheetState = sheetState, containerColor = background) {
+            AddBookmarkForm(
+                vm,
+                background,
                 Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 20.dp)
                     .padding(bottom = 16.dp)
                     .navigationBarsPadding()
                     .imePadding(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("Save to Raindrop", style = MaterialTheme.typography.titleLarge)
-                AddBookmarkForm(vm)
-            }
+            )
         }
     }
 

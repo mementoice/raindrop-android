@@ -14,12 +14,14 @@ import com.dinesh.raindrop.data.model.SystemCollection
 import com.dinesh.raindrop.data.model.SystemCounts
 import com.dinesh.raindrop.data.model.Tag
 import com.dinesh.raindrop.data.model.User
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
@@ -38,6 +40,9 @@ class SampleRaindropRepository(
 
     private var nextId = 5000L
 
+    /** What has been served, by id, for [peek]. An API-backed repository would keep the same. */
+    private val served = java.util.concurrent.ConcurrentHashMap<Long, Raindrop>()
+
     private val _changes = MutableStateFlow(0)
     override val changes: StateFlow<Int> = _changes.asStateFlow()
 
@@ -48,7 +53,10 @@ class SampleRaindropRepository(
 
     override suspend fun collections(): List<Collection> = io {
         val live = raindrops.filterNot { it.removed }
-        collections.map { c -> c.copy(count = live.count { it.collection.id == c.id }) }
+        collections.map { c ->
+            val inside = live.filter { it.collection.id == c.id }
+            c.copy(count = inside.size, lastUpdate = inside.maxOfOrNull { it.lastUpdate })
+        }
     }
 
     override suspend fun systemCounts(): SystemCounts = io {
@@ -81,12 +89,14 @@ class SampleRaindropRepository(
             items = sorted.drop(page * perPage).take(perPage),
             page = page,
             total = sorted.size,
-        )
+        ).also { page -> page.items.forEach { served[it.id] = it } }
     }
+
+    override fun peek(id: Long): Raindrop? = served[id]
 
     override suspend fun raindrop(id: Long): Raindrop = io {
         raindrops.firstOrNull { it.id == id } ?: throw NoSuchElementException("Bookmark $id not found")
-    }
+    }.also { served[it.id] = it }
 
     override suspend fun create(draft: NewRaindrop): Raindrop = io {
         val now = Instant.now().toString()
@@ -104,7 +114,7 @@ class SampleRaindropRepository(
         )
         raindrops.add(0, raindrop)
         raindrop
-    }.also { bump() }
+    }.also { served[it.id] = it; bump() }
 
     override suspend fun update(raindrop: Raindrop): Raindrop = io {
         val index = raindrops.indexOfFirst { it.id == raindrop.id }
@@ -118,7 +128,7 @@ class SampleRaindropRepository(
         )
         raindrops[index] = updated
         updated
-    }.also { bump() }
+    }.also { served[it.id] = it; bump() }
 
     override suspend fun delete(id: Long) {
         io {
@@ -130,6 +140,7 @@ class SampleRaindropRepository(
                 raindrops[index] = raindrops[index].copy(removed = true)
             }
         }
+        served.remove(id)
         bump()
     }
 
@@ -144,7 +155,8 @@ class SampleRaindropRepository(
 
     private suspend fun <T> io(block: () -> T): T {
         delay(latencyMs)
-        return mutex.withLock { block() }
+        // Filtering and sorting stay off the main thread, as network and parsing will.
+        return withContext(Dispatchers.Default) { mutex.withLock { block() } }
     }
 
     private fun bump() {

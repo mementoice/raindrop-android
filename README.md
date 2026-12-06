@@ -27,6 +27,7 @@ Checked on 2026-12-06. All live in `gradle/libs.versions.toml`.
 | Navigation Compose | 2.10.2 (type-safe routes) |
 | Lifecycle | 2.11.1 |
 | Coil | 3.6.3 |
+| Baseline Profile plugin / profileinstaller | 1.5.0 / 1.4.1 |
 
 ## Screens
 
@@ -36,12 +37,52 @@ Checked on 2026-12-06. All live in `gradle/libs.versions.toml`.
 | Collections | `ui/collections` | All, Unsorted, nested collections with counts, Trash. Pull to refresh. |
 | Bookmark list | `ui/bookmarks` | Cover, title, site, tags. Pull to refresh, paging, sort. |
 | Bookmark detail | `ui/detail` | Opens the page in a Custom Tab; edits title, note, tags and collection; shows highlights; moves to Trash. |
-| Add bookmark | `ui/add` | From the + button, and from Android's share menu (`share/ShareActivity`). |
-| Search | `ui/search` | Text, plus filters for type and tags. |
+| Add bookmark | `ui/add` | A sheet over the current screen, from the + button and from Android's share menu (`share/ShareActivity`). Suggests tags already used on the same site. |
+| Search | `ui/search` | Text with matches marked, plus Type, Tag and Collection filters and recent searches. |
 | Tags | `ui/tags` | Every tag with its count; a tap lists its bookmarks. |
 | Settings | `ui/settings` | Account, image cache, version, sign-out. |
 
 The bottom bar holds Collections, Search and Tags (`ui/navigation/RaindropNavHost.kt`).
+
+## Design
+
+Warm paper (#F7F4EE) in light and charcoal (#121211) in dark, with one vermilion accent kept for
+things you press. Titles are set in Newsreader, the interface in Inter, and domains, dates and
+counts in JetBrains Mono. Every row has a cover; while a picture loads, or when there is none,
+the site's first letter shows on the collection's muted tint.
+
+The fonts are bundled in `res/font` (static instances, Latin subset, about 800 KB together), so
+nothing swaps in after the first frame. Their licences are in `third_party/fonts`.
+
+## Speed and smoothness
+
+- **Judge it on the release APK.** Debug builds run Compose unoptimised and feel noticeably
+  slower. The release build has R8 full mode with resource shrinking, a Baseline Profile and
+  profileinstaller. CI signs it with the debug key so it installs for testing; use a real upload
+  key, kept out of this repository, before publishing.
+- Lists: stable keys and `contentType` on every lazy list, skeleton rows while the first page
+  loads, `animateItem` on collection rows.
+- State: UI state classes are `@Immutable`, `compose-stability.conf` marks the models, lists and
+  `Instant` as stable, strong skipping is on (Kotlin 2.x default), and screens collect with
+  `collectAsStateWithLifecycle`.
+- Threads: repository work runs off the main thread; Coil decodes and sizes images off it too.
+- Images: one Coil loader with a 25% memory cache and a 256 MB disk cache (`RaindropApplication`).
+- Motion: Material 3 shared axis between screens, fade through between tabs, the cover flies
+  from the list row into the detail screen (shared element), and predictive back is on.
+  The detail screen draws at once from the copy the list already has (`RaindropRepository.peek`).
+- Edge to edge with insets handled per screen; haptics on refresh, toggles, filters, save and delete.
+
+### Baseline Profile
+
+`app/src/main/baselineProfiles/baseline-prof.txt` is a starter profile covering the app's own
+code. For a profile shaped by real use, attach a phone or emulator (Android 9 or newer) and run:
+
+```
+./gradlew :app:generateReleaseBaselineProfile
+```
+
+`baselineprofile/` walks the main paths (start, collections, a list, a bookmark, search) and
+writes the result to `app/src/release/generated/baselineProfiles/`. Commit that folder.
 
 ## How it fits together
 
@@ -51,8 +92,9 @@ The bottom bar holds Collections, Search and Tags (`ui/navigation/RaindropNavHos
 - `data/sample/`: the in-memory implementation and its sample content.
 - `AppContainer.kt`: builds everything by hand. **To connect the API, swap
   `SampleRaindropRepository` for an API-backed `RaindropRepository` here.** No screen changes.
-- `ui/theme/Theme.kt`: every colour, type style and shape. Screens read them through
-  `MaterialTheme`, so a new visual design means editing this one file.
+- `ui/theme/Theme.kt`: every colour, type style, shape and collection tint. Screens read them
+  through `MaterialTheme`, so a new visual design starts in this one file.
+- `ui/motion/Motion.kt`: screen transitions and the shared cover.
 
 ## What was checked
 
@@ -66,7 +108,7 @@ version:
 - Navigation, Coil, Material 3 and icon calls were checked against those libraries' published
   sources.
 
-Run `./gradlew :app:testDebugUnitTest assembleDebug` after the first sync to confirm the full build.
+GitHub Actions builds both APKs on every push to `main` (`.github/workflows/android.yml`).
 
 ## Next
 

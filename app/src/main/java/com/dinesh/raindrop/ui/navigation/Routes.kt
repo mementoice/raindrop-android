@@ -1,6 +1,5 @@
 package com.dinesh.raindrop.ui.navigation
 
-import com.dinesh.raindrop.data.model.SystemCollection
 import kotlinx.serialization.Serializable
 
 /** Type-safe Navigation Compose routes. */
@@ -23,9 +22,3 @@ data class BookmarksRoute(
 )
 
 @Serializable data class BookmarkDetailRoute(val id: Long)
-
-@Serializable
-data class AddBookmarkRoute(
-    val link: String = "",
-    val collectionId: Long = SystemCollection.UNSORTED,
-)

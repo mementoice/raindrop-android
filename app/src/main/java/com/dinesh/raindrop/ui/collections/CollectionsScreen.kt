@@ -1,48 +1,54 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.dinesh.raindrop.ui.collections
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -51,10 +57,17 @@ import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.data.RaindropRepository
 import com.dinesh.raindrop.data.model.SystemCollection
 import com.dinesh.raindrop.data.model.SystemCounts
+import com.dinesh.raindrop.ui.common.metaTime
 import com.dinesh.raindrop.ui.components.CollectionNode
-import com.dinesh.raindrop.ui.components.parseHexColor
+import com.dinesh.raindrop.ui.components.CollectionTile
+import com.dinesh.raindrop.ui.components.MetaText
+import com.dinesh.raindrop.ui.components.ScreenTopBar
+import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
 import com.dinesh.raindrop.ui.components.toTree
 import com.dinesh.raindrop.ui.components.visible
+import com.dinesh.raindrop.ui.theme.CollectionTint
+import com.dinesh.raindrop.ui.theme.CountStyle
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -63,15 +76,18 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@Immutable
 data class CollectionsState(
     val tree: List<CollectionNode> = emptyList(),
     val expanded: Set<Long> = emptySet(),
     val counts: SystemCounts? = null,
+    val syncedAt: Instant? = null,
     val refreshing: Boolean = false,
     val error: String? = null,
 ) {
     val loaded: Boolean get() = counts != null
     val visibleTree: List<CollectionNode> get() = tree.visible(expanded)
+    val topLevelCount: Int get() = tree.count { it.depth == 0 }
 }
 
 class CollectionsViewModel(private val repository: RaindropRepository) : ViewModel() {
@@ -90,12 +106,19 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
             try {
                 val collections = repository.collections()
                 val counts = repository.systemCounts()
+                val tree = collections.toTree()
                 _state.update { s ->
                     // Start from Raindrop's own expanded flags, then keep whatever the user toggles here.
                     val expanded = if (expandedFromServer) s.expanded
                     else collections.filter { it.expanded }.map { it.id }.toSet()
                     expandedFromServer = true
-                    s.copy(tree = collections.toTree(), counts = counts, expanded = expanded, refreshing = false)
+                    s.copy(
+                        tree = tree,
+                        counts = counts,
+                        expanded = expanded,
+                        syncedAt = Instant.now(),
+                        refreshing = false,
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -110,21 +133,30 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollectionsScreen(
     onOpenCollection: (id: Long, title: String) -> Unit,
     onAdd: () -> Unit,
+    onSearch: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val deps = LocalAppDependencies.current
     val vm = viewModel { CollectionsViewModel(deps.repository) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val scrolled by listState.rememberScrolledPastHeader()
+    val haptics = LocalHapticFeedback.current
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Collections") },
+            ScreenTopBar(
+                title = "Collections",
+                scrolled = scrolled,
                 actions = {
+                    IconButton(onClick = onSearch) {
+                        Icon(Icons.Outlined.Search, contentDescription = "Search")
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Outlined.Settings, contentDescription = "Settings")
                     }
@@ -132,76 +164,151 @@ fun CollectionsScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) {
+            FloatingActionButton(
+                onClick = onAdd,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
                 Icon(Icons.Outlined.Add, contentDescription = "Add bookmark")
             }
         },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = state.refreshing && state.loaded,
-            onRefresh = vm::refresh,
+            onRefresh = {
+                haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                vm.refresh()
+            },
             modifier = Modifier.padding(padding).fillMaxSize(),
         ) {
-            if (!state.loaded) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = 96.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "header", contentType = "header") {
+                    Header(state)
+                }
+                val counts = state.counts
+                if (counts == null) {
                     if (state.error != null) {
-                        TextButton(onClick = vm::refresh) { Text("${state.error}. Try again") }
-                    } else {
-                        CircularProgressIndicator()
+                        item(key = "error", contentType = "status") {
+                            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                TextButton(onClick = vm::refresh) { Text("${state.error}. Try again") }
+                            }
+                        }
+                    }
+                    return@LazyColumn
+                }
+                item(key = "system", contentType = "system") {
+                    Row(
+                        Modifier.padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        SystemTile(
+                            icon = Icons.Outlined.Layers,
+                            label = "All",
+                            count = counts.all,
+                            title = "All bookmarks",
+                            onClick = { onOpenCollection(SystemCollection.ALL, "All bookmarks") },
+                            modifier = Modifier.weight(1f),
+                        )
+                        SystemTile(
+                            icon = Icons.Outlined.Inbox,
+                            label = "Inbox",
+                            count = counts.unsorted,
+                            title = "Unsorted",
+                            onClick = { onOpenCollection(SystemCollection.UNSORTED, "Unsorted") },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
-                return@PullToRefreshBox
-            }
-            val counts = state.counts!!
-            LazyColumn(Modifier.fillMaxSize()) {
-                item {
-                    SystemRow(Icons.Outlined.Bookmarks, "All bookmarks", counts.all) {
-                        onOpenCollection(SystemCollection.ALL, "All bookmarks")
-                    }
-                }
-                item {
-                    SystemRow(Icons.Outlined.Inbox, "Unsorted", counts.unsorted) {
-                        onOpenCollection(SystemCollection.UNSORTED, "Unsorted")
-                    }
-                }
-                item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-                item {
-                    Text(
-                        "My collections",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                item(key = "section", contentType = "section") {
+                    MetaText(
+                        "My collections · ${state.topLevelCount}",
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 6.dp),
                     )
                 }
-                items(state.visibleTree, key = { it.collection.id }) { node ->
+                items(
+                    state.visibleTree,
+                    key = { it.collection.id },
+                    contentType = { "collection" },
+                ) { node ->
+                    val expanded = node.collection.id in state.expanded
                     CollectionRow(
                         node = node,
-                        expanded = node.collection.id in state.expanded,
-                        onToggle = { vm.toggle(node.collection.id) },
+                        expanded = expanded,
+                        onToggle = {
+                            haptics.performHapticFeedback(
+                                if (expanded) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                            )
+                            vm.toggle(node.collection.id)
+                        },
                         onClick = { onOpenCollection(node.collection.id, node.collection.title) },
+                        modifier = Modifier.animateItem(),
                     )
                 }
-                item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-                item {
-                    SystemRow(Icons.Outlined.Delete, "Trash", counts.trash) {
-                        onOpenCollection(SystemCollection.TRASH, "Trash")
-                    }
+                item(key = "trash", contentType = "collection") {
+                    TrashRow(counts.trash) { onOpenCollection(SystemCollection.TRASH, "Trash") }
                 }
-                // Room so the last row clears the + button.
-                item { Spacer(Modifier.height(72.dp)) }
             }
         }
     }
 }
 
 @Composable
-private fun SystemRow(icon: ImageVector, title: String, count: Int, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        leadingContent = { Icon(icon, contentDescription = null) },
-        trailingContent = { Count(count) },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+private fun Header(state: CollectionsState) {
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+        val counts = state.counts
+        MetaText(
+            when {
+                counts == null -> "Loading"
+                state.syncedAt == null -> "${counts.all} links"
+                else -> "${counts.all} links · synced ${metaTime(state.syncedAt.toString())}"
+            },
+        )
+        Text(
+            "Collections",
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun SystemTile(
+    icon: ImageVector,
+    label: String,
+    count: Int,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = MaterialTheme.shapes.large
+    Column(
+        modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            MetaText(label)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(count.toString(), style = MaterialTheme.typography.displaySmall)
+            Text(title, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
+        }
+    }
 }
 
 @Composable
@@ -210,42 +317,62 @@ private fun CollectionRow(
     expanded: Boolean,
     onToggle: () -> Unit,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val tint = parseHexColor(node.collection.color) ?: MaterialTheme.colorScheme.onSurfaceVariant
-    ListItem(
-        headlineContent = { Text(node.collection.title) },
-        leadingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width((node.depth * 24).dp))
-                if (node.hasChildren) {
-                    IconButton(onClick = onToggle, modifier = Modifier.size(32.dp)) {
-                        Icon(
-                            if (expanded) Icons.Outlined.ExpandMore else Icons.Outlined.ChevronRight,
-                            contentDescription = if (expanded) "Collapse" else "Expand",
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.width(32.dp))
-                }
-                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Folder, contentDescription = null, tint = tint)
-                }
+    val chevronTurn by animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(start = 20.dp + (node.depth * 20).dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CollectionTile(CollectionTint.forCollection(node.collection.id), size = if (node.depth == 0) 38.dp else 32.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                node.collection.title,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            node.collection.lastUpdate?.let { MetaText("Updated ${metaTime(it)}") }
+        }
+        Text(
+            node.collection.count.toString(),
+            style = CountStyle,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (node.hasChildren) {
+            IconButton(onClick = onToggle) {
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.rotate(chevronTurn),
+                )
             }
-        },
-        trailingContent = { Count(node.collection.count) },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+        } else {
+            Spacer(Modifier.width(48.dp))
+        }
+    }
 }
 
 @Composable
-private fun Count(count: Int) {
-    Text(
-        count.toString(),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal = 10.dp, vertical = 2.dp),
-    )
+private fun TrashRow(count: Int, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 20.dp, end = 56.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text("Trash", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Text(count.toString(), style = CountStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

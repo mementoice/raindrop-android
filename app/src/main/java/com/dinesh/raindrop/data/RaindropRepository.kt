@@ -33,6 +33,13 @@ interface RaindropRepository {
 
     suspend fun raindrop(id: Long): Raindrop
 
+    /**
+     * The copy of a bookmark this repository last served, if it still holds one, without waiting.
+     * The detail screen draws from it at once, so the cover can fly in from the list row, then
+     * swaps in the fresh copy from [raindrop].
+     */
+    fun peek(id: Long): Raindrop? = null
+
     suspend fun create(draft: NewRaindrop): Raindrop
 
     suspend fun update(raindrop: Raindrop): Raindrop

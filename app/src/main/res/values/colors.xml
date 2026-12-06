@@ -1,4 +1,5 @@
 <resources>
-    <color name="window_background">#FFFDFBFF</color>
-    <color name="ic_launcher_background">#FF1E6FD9</color>
+    <!-- The window shows before Compose draws, so it matches the theme's paper and charcoal. -->
+    <color name="window_background">#FFF7F4EE</color>
+    <color name="ic_launcher_background">#FFB8401A</color>
 </resources>

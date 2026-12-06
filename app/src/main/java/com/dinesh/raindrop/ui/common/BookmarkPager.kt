@@ -1,5 +1,6 @@
 package com.dinesh.raindrop.ui.common
 
+import androidx.compose.runtime.Immutable
 import com.dinesh.raindrop.data.RaindropRepository
 import com.dinesh.raindrop.data.model.Raindrop
 import com.dinesh.raindrop.data.model.RaindropQuery
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@Immutable
 data class PagedBookmarks(
     val items: List<Raindrop> = emptyList(),
     val total: Int = 0,

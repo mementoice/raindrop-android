@@ -1,17 +1,21 @@
 package com.dinesh.raindrop.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Movie
@@ -19,15 +23,29 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.dinesh.raindrop.data.model.BookmarkType
+import com.dinesh.raindrop.ui.theme.CollectionTint
+import com.dinesh.raindrop.ui.theme.MetaStyle
+import com.dinesh.raindrop.ui.theme.Newsreader
+import java.util.Locale
 
 val BookmarkType.icon: ImageVector
     get() = when (this) {
@@ -39,43 +57,106 @@ val BookmarkType.icon: ImageVector
         BookmarkType.Audio -> Icons.Outlined.Audiotrack
     }
 
-/** The cover picture, or a quiet tile with the bookmark's type icon while it loads or when there is none. */
+/**
+ * A bookmark's cover. Under the picture sits a typographic cover, the first letter of the site in
+ * Newsreader on the collection's tint, which shows while the picture loads and when there is none,
+ * so a row never flashes empty. A hairline keeps dark covers off dark surfaces.
+ */
 @Composable
-fun CoverImage(url: String?, type: BookmarkType, modifier: Modifier = Modifier) {
-    val placeholder = @Composable {
-        Box(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                type.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-    Box(modifier) {
-        if (url.isNullOrBlank()) {
-            placeholder()
-        } else {
-            SubcomposeAsyncImage(
-                model = url,
+fun Cover(
+    url: String?,
+    domain: String,
+    tint: CollectionTint,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    letterSize: TextUnit = 30.sp,
+) {
+    val container = tint.container
+    val content = tint.content
+    val hairline = MaterialTheme.colorScheme.outlineVariant
+    Box(
+        modifier
+            .clip(shape)
+            .background(container)
+            .border(1.dp, hairline, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            domain.firstOrNull { it.isLetterOrDigit() }?.uppercase(Locale.getDefault()) ?: "·",
+            style = TextStyle(fontFamily = Newsreader, fontSize = letterSize, lineHeight = letterSize),
+            color = content,
+        )
+        if (!url.isNullOrBlank()) {
+            val context = LocalContext.current
+            // One request per url, so recomposing a row doesn't build a new request.
+            val request = remember(url) {
+                ImageRequest.Builder(context).data(url).crossfade(180).build()
+            }
+            AsyncImage(
+                model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                loading = { placeholder() },
-                error = { placeholder() },
                 modifier = Modifier.fillMaxSize(),
             )
         }
     }
 }
 
-/** A collection's own colour, which comes from the user's data rather than the design. */
-fun parseHexColor(hex: String?): Color? {
-    val digits = hex?.removePrefix("#") ?: return null
-    if (digits.length != 6) return null
-    return digits.toLongOrNull(16)?.let { Color(0xFF000000 or it) }
+/** The small tinted square with a folder that stands for a collection. */
+@Composable
+fun CollectionTile(
+    tint: CollectionTint,
+    modifier: Modifier = Modifier,
+    size: Dp = 38.dp,
+    icon: ImageVector = Icons.Outlined.Folder,
+) {
+    Box(
+        modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.29f))
+            .background(tint.container),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint.content, modifier = Modifier.size(size * 0.5f))
+    }
+}
+
+/** Machine text in mono capitals: domains, dates, counts. */
+@Composable
+fun MetaText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MetaStyle,
+    maxLines: Int = 1,
+) {
+    Text(
+        text.uppercase(Locale.getDefault()),
+        style = style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+/** A read-only tag in a row: mono, on a quiet chip. */
+@Composable
+fun TagPill(tag: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .height(22.dp)
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "#$tag",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
@@ -92,9 +173,13 @@ fun EmptyState(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(40.dp))
+            Icon(icon, null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(36.dp))
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
         if (message != null) {
             Text(
                 message,

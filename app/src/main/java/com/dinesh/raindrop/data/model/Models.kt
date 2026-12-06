@@ -25,6 +25,7 @@ data class Collection(
     val sort: Int = 0,
     val public: Boolean = false,
     val view: String = "list",
+    val lastUpdate: String? = null,
 )
 
 @Serializable

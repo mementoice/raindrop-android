@@ -1,0 +1,5 @@
+# A starter Baseline Profile, so a release install compiles the app's own code ahead of time
+# until a generated one replaces it (./gradlew :app:generateReleaseBaselineProfile, see README).
+# Compose, Material 3, Navigation and Coil ship their own profiles, which are merged in too.
+HSPLcom/dinesh/raindrop/**->**(**)**
+Lcom/dinesh/raindrop/**;

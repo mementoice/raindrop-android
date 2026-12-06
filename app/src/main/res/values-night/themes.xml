@@ -1,0 +1,6 @@
+<resources>
+    <!-- Dark window, so a cold start in dark mode doesn't flash light before Compose draws. -->
+    <style name="Theme.Raindrop" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>

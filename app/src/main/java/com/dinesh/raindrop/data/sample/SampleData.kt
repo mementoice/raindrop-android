@@ -26,7 +26,7 @@ internal object SampleData {
 
     val collections = listOf(
         Collection(WORK, "Work", color = "#1E6FD9", expanded = true, sort = 0),
-        Collection(FRAPPE, "Frappe & ERPNext", parent = Ref(WORK), sort = 0),
+        Collection(FRAPPE, "Frappe and ERPNext", parent = Ref(WORK), sort = 0),
         Collection(ANDROID, "Android", parent = Ref(WORK), expanded = true, sort = 1),
         Collection(COMPOSE, "Compose", parent = Ref(ANDROID), sort = 0),
         Collection(READING, "Reading list", color = "#E8833A", sort = 1),

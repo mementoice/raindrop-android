@@ -24,14 +24,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Unit tests and debug APK
-        run: ./gradlew --stacktrace testDebugUnitTest assembleDebug
+      - name: Unit tests, debug APK and release APK
+        run: ./gradlew --stacktrace testDebugUnitTest assembleDebug :app:assembleRelease
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v5
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      # R8-optimised and Baseline-Profile-compiled: the build to judge speed and smoothness on.
+      # Signed with the debug key, for testing only.
+      - name: Upload release APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-release
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
       - name: Upload test reports

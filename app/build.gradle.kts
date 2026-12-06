@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -23,9 +24,14 @@ android {
 
     buildTypes {
         release {
+            // R8 full mode: shrinks, optimizes and inlines, which is where most of Compose's
+            // release speed comes from. Judge smoothness on this build, never on debug.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Signed with the debug key so the release build installs for testing. Swap in a
+            // real upload key (kept out of the repository) before publishing anywhere.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -37,6 +43,19 @@ android {
     buildFeatures {
         compose = true
     }
+}
+
+composeCompiler {
+    // Strong skipping is on by default in Kotlin 2.x. This file adds classes the compiler can't
+    // see are immutable (List from kotlin.collections, java.time, the API models), so composables
+    // taking them skip when nothing changed.
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose-stability.conf"))
+}
+
+baselineProfile {
+    // Profiles are generated on a phone or emulator with :baselineprofile and committed, not
+    // regenerated on every build (CI has no device). See the README.
+    automaticGenerationDuringBuild = false
 }
 
 dependencies {
@@ -60,6 +79,10 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+
+    // Applies the Baseline Profile at install time on devices without Play's cloud profiles.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

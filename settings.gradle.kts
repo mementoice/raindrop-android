@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "RaindropClient"
 include(":app")
+include(":baselineprofile")
