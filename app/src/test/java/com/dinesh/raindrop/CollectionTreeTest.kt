@@ -32,4 +32,17 @@ class CollectionTreeTest {
         assertEquals(listOf(1L, 2L, 3L, 5L, 6L), tree.visible(expanded = setOf(1L)).map { it.collection.id })
         assertEquals(listOf(1L, 2L, 4L, 3L, 5L, 6L), tree.visible(expanded = setOf(1L, 2L)).map { it.collection.id })
     }
+
+    @Test
+    fun repeatsAndParentLoopsShowEachCollectionOnce() {
+        val odd = listOf(
+            Collection(1, "Root"),
+            Collection(1, "Root again"),
+            Collection(2, "Loop A", parent = Ref(3)),
+            Collection(3, "Loop B", parent = Ref(2)),
+            Collection(4, "Own parent", parent = Ref(4)),
+        )
+        val tree = odd.toTree()
+        assertEquals(listOf(1L, 2L, 3L, 4L), tree.map { it.collection.id }.sorted())
+    }
 }

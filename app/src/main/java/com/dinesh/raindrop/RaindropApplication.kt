@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.request.crossfade
+import com.dinesh.raindrop.platform.CrashGuard
 import okio.Path.Companion.toOkioPath
 
 class RaindropApplication : Application(), SingletonImageLoader.Factory {
@@ -15,6 +16,8 @@ class RaindropApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        // First, so even a crash while building the app's objects is remembered for next launch.
+        CrashGuard.install(this)
         container = AppContainer(this)
     }
 

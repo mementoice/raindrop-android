@@ -43,7 +43,8 @@ class ApiRaindropRepository(
         val all = coroutineScope {
             val roots = async { api.rootCollections() }
             val children = async { api.childCollections() }
-            roots.await() + children.await()
+            // Each id once: the lists key rows by id, and a repeat would stop them drawing.
+            (roots.await() + children.await()).distinctBy { it.id }
         }
         all.also { cache.putCollections(it) }
     }
@@ -114,7 +115,7 @@ class ApiRaindropRepository(
     }
 
     override suspend fun tags(): List<Tag> = orCached({ cache.tags() }) {
-        api.tags().sortedWith(compareByDescending<Tag> { it.count }.thenBy { it.name.lowercase() })
+        api.tags().distinctBy { it.name }.sortedWith(compareByDescending<Tag> { it.count }.thenBy { it.name.lowercase() })
             .also { cache.putTags(it) }
     }
 

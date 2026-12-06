@@ -51,6 +51,21 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
+      # The same minified release build, pointed at the stand-in API on the emulator's host, so
+      # the smoke test can sign in with a token and run the real network, decoding and cache code.
+      - name: Release APK against the stand-in API (CI testing only)
+        run: |
+          mkdir -p apk-mock
+          ./gradlew --stacktrace :app:assembleRelease -Praindrop.apiBase=http://10.0.2.2:8765/rest/v1/
+          cp app/build/outputs/apk/release/*.apk apk-mock/app-release-mock.apk
+
+      - name: Upload the stand-in API APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-release-mock
+          path: apk-mock/app-release-mock.apk
+          if-no-files-found: error
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v5
@@ -59,7 +74,8 @@ jobs:
           path: app/build/reports/tests/
 
   # Installs the release APK on an emulator and walks the main screens in light and dark,
-  # failing on any crash. R8 problems only show up in a build like this one.
+  # failing on any crash: once on the sample data, and once signed in with a token against a
+  # stand-in for Raindrop's API. R8 problems only show up in a build like this one.
   smoke-test:
     needs: build
     runs-on: ubuntu-latest
@@ -71,6 +87,18 @@ jobs:
         with:
           name: app-release
           path: apk
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: app-release-mock
+          path: apk-mock
+
+      - name: Start the stand-in Raindrop API
+        run: |
+          mkdir -p smoke
+          nohup python3 scripts/mock_raindrop.py 8765 smoke/api-requests.txt > smoke/api-server.txt 2>&1 &
+          sleep 1
+          curl -sf -H "Authorization: Bearer check" http://127.0.0.1:8765/rest/v1/user > /dev/null
 
       - name: Enable KVM
         run: |
@@ -85,7 +113,9 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: scripts/smoke-test.sh apk/app-release.apk
+          # Both runs, even if the first fails, so one push shows every problem.
+          script: |
+            status=0; scripts/smoke-test.sh apk/app-release.apk demo || status=1; scripts/smoke-test.sh apk-mock/app-release-mock.apk api || status=1; exit $status
 
       - name: Upload screenshots and logcat
         if: always()

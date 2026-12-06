@@ -1,0 +1,43 @@
+{
+ "result": true,
+ "user": {
+  "_id": 1234567,
+  "email": "reader@example.com",
+  "email_MD5": "abc",
+  "fullName": "Test Reader",
+  "password": true,
+  "pro": true,
+  "proExpire": "2027-01-01T00:00:00.000Z",
+  "registered": "2019-05-01T10:00:00.000Z",
+  "lastAction": "2026-12-06T10:00:00.000Z",
+  "lastVisit": "2026-12-06T10:00:00.000Z",
+  "config": {
+   "raindrops_view": "list",
+   "raindrops_sort": "-created",
+   "broken_level": "default",
+   "font_size": 0,
+   "last_collection": 0,
+   "acknowledge": []
+  },
+  "groups": [
+   {
+    "title": "My Collections",
+    "hidden": false,
+    "sort": 0,
+    "collections": [
+     101,
+     102,
+     103
+    ]
+   }
+  ],
+  "files": {
+   "used": 0,
+   "size": 10000000000,
+   "lastCheckPoint": "2026-12-01T00:00:00.000Z"
+  },
+  "tfa": {
+   "enabled": false
+  }
+ }
+}

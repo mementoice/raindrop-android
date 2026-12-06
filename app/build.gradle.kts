@@ -22,6 +22,13 @@ android {
         // CI numbers each build, so a newer APK always installs over an older one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+
+        // The API the app talks to. CI builds one test APK against a stand-in server on the
+        // emulator's host (scripts/mock_raindrop.py) to exercise the real-data path; every other
+        // build talks to Raindrop itself, and only that test build allows plain http.
+        val apiBase = providers.gradleProperty("raindrop.apiBase").orNull
+        buildConfigField("String", "API_BASE", "\"${apiBase ?: "https://api.raindrop.io/rest/v1/"}\"")
+        manifestPlaceholders["usesCleartextTraffic"] = (apiBase?.startsWith("http://") == true).toString()
     }
 
     signingConfigs {
@@ -60,6 +67,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

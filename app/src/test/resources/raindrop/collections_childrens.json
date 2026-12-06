@@ -1,0 +1,153 @@
+{
+ "result": true,
+ "items": [
+  {
+   "_id": 201,
+   "access": {
+    "for": 1234567,
+    "level": 4,
+    "root": false,
+    "draggable": true
+   },
+   "author": true,
+   "collaborators": null,
+   "color": "#e0533f",
+   "count": 12,
+   "cover": [],
+   "created": "2024-02-01T09:00:00.000Z",
+   "creatorRef": {
+    "_id": 1234567,
+    "name": "reader",
+    "fullName": "Test Reader",
+    "avatar": ""
+   },
+   "expanded": false,
+   "lastAction": "2026-11-30T12:00:00.000Z",
+   "lastUpdate": "2026-12-05T08:30:00.000Z",
+   "public": false,
+   "slug": "typography",
+   "sort": 101,
+   "title": "Typography",
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "view": "list",
+   "parent": {
+    "$ref": "collections",
+    "$id": 101
+   }
+  },
+  {
+   "_id": 202,
+   "access": {
+    "for": 1234567,
+    "level": 4,
+    "root": false,
+    "draggable": true
+   },
+   "author": true,
+   "collaborators": null,
+   "color": null,
+   "count": 5,
+   "cover": [],
+   "created": "2024-02-01T09:00:00.000Z",
+   "creatorRef": {
+    "_id": 1234567,
+    "name": "reader",
+    "fullName": "Test Reader",
+    "avatar": ""
+   },
+   "expanded": false,
+   "lastAction": "2026-11-30T12:00:00.000Z",
+   "lastUpdate": "2026-12-05T08:30:00.000Z",
+   "public": false,
+   "slug": "motion",
+   "sort": 102,
+   "title": "Motion",
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "view": "list",
+   "parent": {
+    "$ref": "collections",
+    "$id": 101
+   }
+  },
+  {
+   "_id": 203,
+   "access": {
+    "for": 1234567,
+    "level": 4,
+    "root": false,
+    "draggable": true
+   },
+   "author": true,
+   "collaborators": null,
+   "color": "#e0533f",
+   "count": 2,
+   "cover": [],
+   "created": "2024-02-01T09:00:00.000Z",
+   "creatorRef": {
+    "_id": 1234567,
+    "name": "reader",
+    "fullName": "Test Reader",
+    "avatar": ""
+   },
+   "expanded": false,
+   "lastAction": "2026-11-30T12:00:00.000Z",
+   "lastUpdate": "2026-12-05T08:30:00.000Z",
+   "public": false,
+   "slug": "fonts",
+   "sort": 103,
+   "title": "Fonts",
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "view": "list",
+   "parent": {
+    "$ref": "collections",
+    "$id": 201
+   }
+  },
+  {
+   "_id": 204,
+   "access": {
+    "for": 1234567,
+    "level": 4,
+    "root": false,
+    "draggable": true
+   },
+   "author": true,
+   "collaborators": null,
+   "color": null,
+   "count": 1,
+   "cover": [],
+   "created": "2024-02-01T09:00:00.000Z",
+   "creatorRef": {
+    "_id": 1234567,
+    "name": "reader",
+    "fullName": "Test Reader",
+    "avatar": ""
+   },
+   "expanded": false,
+   "lastAction": "2026-11-30T12:00:00.000Z",
+   "lastUpdate": "2026-12-05T08:30:00.000Z",
+   "public": false,
+   "slug": "from-a-friend",
+   "sort": 104,
+   "title": "From a friend",
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "view": "list",
+   "parent": {
+    "$ref": "collections",
+    "$id": 999
+   }
+  }
+ ]
+}

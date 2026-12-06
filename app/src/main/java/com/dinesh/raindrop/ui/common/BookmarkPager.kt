@@ -63,7 +63,8 @@ class BookmarkPager(
                 nextPage = page.page + 1
                 _state.update {
                     it.copy(
-                        items = it.items + page.items,
+                        // A bookmark saved while paging shifts the pages, so the next one can repeat a row; each id once.
+                        items = (it.items + page.items).distinctBy { r -> r.id },
                         total = page.total,
                         isLoadingMore = false,
                         endReached = !page.hasMore,
@@ -84,7 +85,7 @@ class BookmarkPager(
             if (_state.value.items.isEmpty()) {
                 repository.cachedRaindrops(query, 0)?.let { cached ->
                     _state.value = PagedBookmarks(
-                        items = cached.items,
+                        items = cached.items.distinctBy { it.id },
                         total = cached.total,
                         isRefreshing = true,
                         loaded = true,
@@ -95,7 +96,7 @@ class BookmarkPager(
                 val page = repository.raindrops(query, 0)
                 nextPage = 1
                 _state.value = PagedBookmarks(
-                    items = page.items,
+                    items = page.items.distinctBy { it.id },
                     total = page.total,
                     endReached = !page.hasMore,
                     loaded = true,

@@ -1,0 +1,108 @@
+{
+ "result": true,
+ "items": [
+  {
+   "_id": 101,
+   "access": {
+    "for": 1234567,
+    "level": 4,
+    "root": true,
+    "draggable": true
+   },
+   "author": true,
+   "collaborators": null,
+   "color": "#e0533f",
+   "count": 42,
+   "cover": [
+    "http://10.0.2.2:8765/cover.png"
+   ],
+   "created": "2024-02-01T09:00:00.000Z",
+   "creatorRef": {
+    "_id": 1234567,
+    "name": "reader",
+    "fullName": "Test Reader",
+    "avatar": ""
+   },
+   "expanded": true,
+   "lastAction": "2026-11-30T12:00:00.000Z",
+   "lastUpdate": "2026-12-05T08:30:00.000Z",
+   "public": false,
+   "slug": "design",
+   "sort": 1,
+   "title": "Design",
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "view": "list"
+  },
+  {
+   "_id": 102,
+   "access": {
+    "for": 1234567,
+    "level": 4,
+    "root": true,
+    "draggable": true
+   },
+   "author": true,
+   "collaborators": null,
+   "color": null,
+   "count": 7,
+   "cover": [],
+   "created": "2024-02-01T09:00:00.000Z",
+   "creatorRef": {
+    "_id": 1234567,
+    "name": "reader",
+    "fullName": "Test Reader",
+    "avatar": ""
+   },
+   "expanded": false,
+   "lastAction": "2026-11-30T12:00:00.000Z",
+   "lastUpdate": "2026-12-05T08:30:00.000Z",
+   "public": false,
+   "slug": "reading-list",
+   "sort": 2,
+   "title": "Reading list",
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "view": "list"
+  },
+  {
+   "_id": 103,
+   "access": {
+    "for": 1234567,
+    "level": 4,
+    "root": true,
+    "draggable": true
+   },
+   "author": false,
+   "collaborators": {
+    "$id": "x"
+   },
+   "color": "#e0533f",
+   "count": 3,
+   "cover": [],
+   "created": "2024-02-01T09:00:00.000Z",
+   "creatorRef": {
+    "_id": 1234567,
+    "name": "reader",
+    "fullName": "Test Reader",
+    "avatar": ""
+   },
+   "expanded": false,
+   "lastAction": "2026-11-30T12:00:00.000Z",
+   "lastUpdate": "2026-12-05T08:30:00.000Z",
+   "public": false,
+   "slug": "shared-with-me",
+   "sort": 3,
+   "title": "Shared with me",
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "view": "list"
+  }
+ ]
+}

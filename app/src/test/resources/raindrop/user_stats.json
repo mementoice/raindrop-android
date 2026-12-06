@@ -1,0 +1,28 @@
+{
+ "result": true,
+ "items": [
+  {
+   "_id": 0,
+   "count": 57
+  },
+  {
+   "_id": -1,
+   "count": 4
+  },
+  {
+   "_id": -99,
+   "count": 2
+  }
+ ],
+ "meta": {
+  "pro": true,
+  "_id": 1234567,
+  "changedBookmarksDate": "2026-12-06T10:00:00.000Z",
+  "duplicates": {
+   "count": 0
+  },
+  "broken": {
+   "count": 1
+  }
+ }
+}

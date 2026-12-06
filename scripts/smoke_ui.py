@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Drives an installed build through its main screens on an emulator and fails on a crash.
 
-Usage: smoke_ui.py <package> <out-dir>
+Usage: smoke_ui.py <package> <out-dir> [demo|api]
+
+demo signs in with the built-in sample data. api signs in with a token against the stand-in
+server (scripts/mock_raindrop.py), so the real network, decoding and cache code runs.
 Prints GitHub Actions annotations, so the result shows on the run page.
 """
 import os
@@ -12,6 +15,7 @@ import time
 import xml.etree.ElementTree as ET
 
 PKG, OUT = sys.argv[1], sys.argv[2]
+MODE = sys.argv[3] if len(sys.argv) > 3 else "demo"
 os.makedirs(OUT, exist_ok=True)
 step_no = 0
 
@@ -71,11 +75,27 @@ def step(name):
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/com.dinesh.raindrop.MainActivity")
 step("launch")
 
-# Demo mode runs on the built-in sample data, so the test needs no Raindrop account or token.
-demo = find(text="Try with sample data", timeout=8)
-if demo is not None:
-    tap(demo)
-    step("sign-in (demo mode)")
+if MODE == "api":
+    # Any token works on the stand-in server; this one never reaches Raindrop.
+    field = find(cls="android.widget.EditText", timeout=10)
+    if field is None:
+        print("::error title=Smoke test::Sign-in screen never showed")
+        sys.exit(1)
+    tap(field)
+    adb("shell", "input", "text", "smoke-test-token")
+    adb("shell", "input", "keyevent", "111")  # Escape closes the keyboard
+    sign_in = find(text="Sign in", timeout=5)
+    if sign_in is None:
+        print("::error title=Smoke test::No Sign in button")
+        sys.exit(1)
+    tap(sign_in)
+    step("sign-in (token)")
+else:
+    # Demo mode runs on the built-in sample data, so the test needs no Raindrop account or token.
+    demo = find(text="Try with sample data", timeout=8)
+    if demo is not None:
+        tap(demo)
+        step("sign-in (demo mode)")
 
 all_tile = find(text="All bookmarks", timeout=15)
 if all_tile is None:
@@ -118,5 +138,14 @@ if tags is not None:
 # The same screens in dark mode, which is a separate set of colours.
 adb("shell", "cmd", "uimode", "night", "yes")
 step("dark-mode")
+adb("shell", "cmd", "uimode", "night", "no")
 
-print(f"::notice title=Smoke test::Release build ran through {step_no} steps without crashing")
+# A cold start while signed in, which loads from the offline copy first.
+adb("shell", "am", "force-stop", PKG)
+adb("shell", "am", "start", "-W", "-n", f"{PKG}/com.dinesh.raindrop.MainActivity")
+step("relaunch-signed-in")
+if find(text="All bookmarks", timeout=15) is None:
+    print("::error title=Smoke test::Collections didn't show after a relaunch")
+    sys.exit(1)
+
+print(f"::notice title=Smoke test ({MODE})::Release build ran through {step_no} steps without crashing")

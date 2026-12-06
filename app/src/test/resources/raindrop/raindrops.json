@@ -1,0 +1,1482 @@
+{
+ "result": true,
+ "items": [
+  {
+   "_id": 900001,
+   "link": "https://example1.com/post/1",
+   "title": "Bookmark number 1",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "article",
+   "cover": "",
+   "domain": "example1.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 102,
+    "oid": 102
+   },
+   "collectionId": 102,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-02T01:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900001,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": [
+    {
+     "_id": "h1a",
+     "text": "A highlighted sentence.",
+     "color": "yellow",
+     "note": "",
+     "created": "2026-12-02T10:00:00.000Z",
+     "lastUpdate": "2026-12-02T10:00:00.000Z",
+     "creatorRef": 1234567
+    }
+   ]
+  },
+  {
+   "_id": 900002,
+   "link": "https://example2.com/post/2",
+   "title": "Bookmark number 2",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "video",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example2.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 201,
+    "oid": 201
+   },
+   "collectionId": 201,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-03T02:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900002,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900003,
+   "link": "https://example3.com/post/3",
+   "title": "",
+   "excerpt": "",
+   "note": "",
+   "type": "image",
+   "cover": "",
+   "domain": "example3.com",
+   "media": [],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": -1,
+    "oid": -1
+   },
+   "collectionId": -1,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-04T03:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900003,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900004,
+   "link": "https://example4.com/post/4",
+   "title": "Bookmark number 4",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "A note",
+   "type": "document",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example4.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 101,
+    "oid": 101
+   },
+   "collectionId": 101,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-05T04:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900004,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900005,
+   "link": "https://example0.com/post/5",
+   "title": "Bookmark number 5",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "audio",
+   "cover": "",
+   "domain": "example0.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 102,
+    "oid": 102
+   },
+   "collectionId": 102,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-01T05:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900005,
+   "important": false,
+   "broken": true,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": [
+    {
+     "_id": "h5a",
+     "text": "A highlighted sentence.",
+     "color": "yellow",
+     "note": "",
+     "created": "2026-12-02T10:00:00.000Z",
+     "lastUpdate": "2026-12-02T10:00:00.000Z",
+     "creatorRef": 1234567
+    }
+   ]
+  },
+  {
+   "_id": 900006,
+   "link": "https://example1.com/post/6",
+   "title": null,
+   "excerpt": null,
+   "note": "",
+   "type": "link",
+   "cover": null,
+   "domain": "example1.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 201,
+    "oid": 201
+   },
+   "collectionId": 201,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-02T06:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900006,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900007,
+   "link": "https://example2.com/post/7",
+   "title": "Bookmark number 7",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "article",
+   "cover": "",
+   "domain": "example2.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": -1,
+    "oid": -1
+   },
+   "collectionId": -1,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-03T07:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900007,
+   "important": true,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900008,
+   "link": "https://example3.com/post/8",
+   "title": "Bookmark number 8",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "A note",
+   "type": "link",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example3.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 101,
+    "oid": 101
+   },
+   "collectionId": 101,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-04T08:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900008,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900009,
+   "link": "https://example4.com/post/9",
+   "title": "Bookmark number 9",
+   "excerpt": "",
+   "note": "",
+   "type": "podcast",
+   "cover": "",
+   "domain": "example4.com",
+   "media": [],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 102,
+    "oid": 102
+   },
+   "collectionId": 102,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-05T09:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900009,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": [
+    {
+     "_id": "h9a",
+     "text": "A highlighted sentence.",
+     "color": "yellow",
+     "note": "",
+     "created": "2026-12-02T10:00:00.000Z",
+     "lastUpdate": "2026-12-02T10:00:00.000Z",
+     "creatorRef": 1234567
+    }
+   ]
+  },
+  {
+   "_id": 900010,
+   "link": "https://example0.com/post/10",
+   "title": "Bookmark number 10",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "video",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example0.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 201,
+    "oid": 201
+   },
+   "collectionId": 201,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-01T00:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900010,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900011,
+   "link": "https://example1.com/post/11",
+   "title": "Bookmark number 11",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "image",
+   "cover": "",
+   "domain": "example1.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": -1,
+    "oid": -1
+   },
+   "collectionId": -1,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-02T01:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900011,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900012,
+   "link": "https://example2.com/post/12",
+   "title": "Bookmark number 12",
+   "excerpt": "",
+   "note": "A note",
+   "type": "document",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example2.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 101,
+    "oid": 101
+   },
+   "collectionId": 101,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-03T02:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900012,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900013,
+   "link": "https://example3.com/post/13",
+   "title": "Bookmark number 13",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "audio",
+   "cover": "",
+   "domain": "example3.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 102,
+    "oid": 102
+   },
+   "collectionId": 102,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-04T03:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900013,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": [
+    {
+     "_id": "h13a",
+     "text": "A highlighted sentence.",
+     "color": "yellow",
+     "note": "",
+     "created": "2026-12-02T10:00:00.000Z",
+     "lastUpdate": "2026-12-02T10:00:00.000Z",
+     "creatorRef": 1234567
+    }
+   ]
+  },
+  {
+   "_id": 900014,
+   "link": "https://example4.com/post/14",
+   "title": "Bookmark number 14",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "link",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example4.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 201,
+    "oid": 201
+   },
+   "collectionId": 201,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-05T04:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900014,
+   "important": true,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900015,
+   "link": "https://example0.com/post/15",
+   "title": "Bookmark number 15",
+   "excerpt": "",
+   "note": "",
+   "type": "article",
+   "cover": "",
+   "domain": "example0.com",
+   "media": [],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": -1,
+    "oid": -1
+   },
+   "collectionId": -1,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-01T05:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900015,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900016,
+   "link": "https://example1.com/post/16",
+   "title": "Bookmark number 16",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "A note",
+   "type": "link",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example1.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 101,
+    "oid": 101
+   },
+   "collectionId": 101,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-02T06:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900016,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900017,
+   "link": "https://example2.com/post/17",
+   "title": "Bookmark number 17",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "article",
+   "cover": "",
+   "domain": "example2.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 102,
+    "oid": 102
+   },
+   "collectionId": 102,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-03T07:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900017,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": [
+    {
+     "_id": "h17a",
+     "text": "A highlighted sentence.",
+     "color": "yellow",
+     "note": "",
+     "created": "2026-12-02T10:00:00.000Z",
+     "lastUpdate": "2026-12-02T10:00:00.000Z",
+     "creatorRef": 1234567
+    }
+   ]
+  },
+  {
+   "_id": 900018,
+   "link": "https://example3.com/post/18",
+   "title": "Bookmark number 18",
+   "excerpt": "",
+   "note": "",
+   "type": "video",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example3.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 201,
+    "oid": 201
+   },
+   "collectionId": 201,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-04T08:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900018,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900019,
+   "link": "https://example4.com/post/19",
+   "title": "Bookmark number 19",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "image",
+   "cover": "",
+   "domain": "example4.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": -1,
+    "oid": -1
+   },
+   "collectionId": -1,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-05T09:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900019,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900020,
+   "link": "https://example0.com/post/20",
+   "title": "Bookmark number 20",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "A note",
+   "type": "document",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example0.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 101,
+    "oid": 101
+   },
+   "collectionId": 101,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-01T00:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900020,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900021,
+   "link": "https://example1.com/post/21",
+   "title": "Bookmark number 21",
+   "excerpt": "",
+   "note": "",
+   "type": "audio",
+   "cover": "",
+   "domain": "example1.com",
+   "media": [],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 102,
+    "oid": 102
+   },
+   "collectionId": 102,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-02T01:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900021,
+   "important": true,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": [
+    {
+     "_id": "h21a",
+     "text": "A highlighted sentence.",
+     "color": "yellow",
+     "note": "",
+     "created": "2026-12-02T10:00:00.000Z",
+     "lastUpdate": "2026-12-02T10:00:00.000Z",
+     "creatorRef": 1234567
+    }
+   ]
+  },
+  {
+   "_id": 900022,
+   "link": "https://example2.com/post/22",
+   "title": "Bookmark number 22",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "link",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example2.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 201,
+    "oid": 201
+   },
+   "collectionId": 201,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-03T02:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900022,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900023,
+   "link": "https://example3.com/post/23",
+   "title": "Bookmark number 23",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "article",
+   "cover": "",
+   "domain": "example3.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": -1,
+    "oid": -1
+   },
+   "collectionId": -1,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-04T03:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900023,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900024,
+   "link": "https://example4.com/post/24",
+   "title": "Bookmark number 24",
+   "excerpt": "",
+   "note": "A note",
+   "type": "link",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example4.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 101,
+    "oid": 101
+   },
+   "collectionId": 101,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-05T04:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900024,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900025,
+   "link": "https://example0.com/post/25",
+   "title": "Bookmark number 25",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "article",
+   "cover": "",
+   "domain": "example0.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 102,
+    "oid": 102
+   },
+   "collectionId": 102,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-01T05:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900025,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": [
+    {
+     "_id": "h25a",
+     "text": "A highlighted sentence.",
+     "color": "yellow",
+     "note": "",
+     "created": "2026-12-02T10:00:00.000Z",
+     "lastUpdate": "2026-12-02T10:00:00.000Z",
+     "creatorRef": 1234567
+    }
+   ]
+  },
+  {
+   "_id": 900026,
+   "link": "https://example1.com/post/26",
+   "title": "Bookmark number 26",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "video",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example1.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 201,
+    "oid": 201
+   },
+   "collectionId": 201,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-02T06:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900026,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900027,
+   "link": "https://example2.com/post/27",
+   "title": "Bookmark number 27",
+   "excerpt": "",
+   "note": "",
+   "type": "image",
+   "cover": "",
+   "domain": "example2.com",
+   "media": [],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": -1,
+    "oid": -1
+   },
+   "collectionId": -1,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-03T07:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900027,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900028,
+   "link": "https://example3.com/post/28",
+   "title": "Bookmark number 28",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "A note",
+   "type": "document",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example3.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 101,
+    "oid": 101
+   },
+   "collectionId": 101,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-04T08:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900028,
+   "important": true,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  },
+  {
+   "_id": 900029,
+   "link": "https://example4.com/post/29",
+   "title": "Bookmark number 29",
+   "excerpt": "An excerpt that runs a little long so the row has to wrap onto a second line.",
+   "note": "",
+   "type": "audio",
+   "cover": "",
+   "domain": "example4.com",
+   "media": [],
+   "tags": [],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 102,
+    "oid": 102
+   },
+   "collectionId": 102,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-05T09:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900029,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": [
+    {
+     "_id": "h29a",
+     "text": "A highlighted sentence.",
+     "color": "yellow",
+     "note": "",
+     "created": "2026-12-02T10:00:00.000Z",
+     "lastUpdate": "2026-12-02T10:00:00.000Z",
+     "creatorRef": 1234567
+    }
+   ]
+  },
+  {
+   "_id": 900030,
+   "link": "https://example0.com/post/30",
+   "title": "Bookmark number 30",
+   "excerpt": "",
+   "note": "",
+   "type": "link",
+   "cover": "http://10.0.2.2:8765/cover.png",
+   "domain": "example0.com",
+   "media": [
+    {
+     "link": "http://10.0.2.2:8765/cover.png",
+     "type": "image"
+    }
+   ],
+   "tags": [
+    "design",
+    "long tag name"
+   ],
+   "removed": false,
+   "collection": {
+    "$ref": "collections",
+    "$id": 201,
+    "oid": 201
+   },
+   "collectionId": 201,
+   "user": {
+    "$ref": "users",
+    "$id": 1234567
+   },
+   "creatorRef": {
+    "_id": 1234567,
+    "avatar": "",
+    "name": "reader",
+    "email": "",
+    "fullName": "Test Reader"
+   },
+   "created": "2026-12-01T00:15:00.000Z",
+   "lastUpdate": "2026-12-06T09:00:00.000Z",
+   "sort": 900030,
+   "important": false,
+   "broken": false,
+   "cache": {
+    "status": "ready",
+    "size": 12345,
+    "created": "2026-12-01T00:00:00.000Z"
+   },
+   "file": null,
+   "reminder": null,
+   "highlights": []
+  }
+ ],
+ "count": 57,
+ "collectionId": 0
+}

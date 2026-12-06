@@ -226,7 +226,18 @@ fun CollectionsScreen(
                     if (state.error != null) {
                         item(key = "error", contentType = "status") {
                             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                TextButton(onClick = vm::refresh) { Text("${state.error}. Try again") }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        state.error ?: "Couldn't load collections",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        TextButton(onClick = vm::refresh) { Text("Try again") }
+                                        // A way back to sign-in, in case the token itself is the problem.
+                                        TextButton(onClick = { deps.tokenStore.clear() }) { Text("Sign out") }
+                                    }
+                                }
                             }
                         }
                     }

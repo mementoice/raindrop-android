@@ -13,19 +13,25 @@ fun List<Collection>.toTree(): List<CollectionNode> {
     val byParent = groupBy { it.parent?.id }
     val ids = map { it.id }.toSet()
     val out = mutableListOf<CollectionNode>()
+    // Each collection once, whatever the data says: a repeat or a parent loop can't hang or
+    // double a row (the list keys rows by id).
+    val seen = mutableSetOf<Long>()
     fun visit(parentId: Long?, depth: Int) {
         byParent[parentId].orEmpty()
             .sortedWith(compareBy<Collection> { it.sort }.thenBy { it.title.lowercase() })
             .forEach { c ->
-                out += CollectionNode(c, depth, hasChildren = byParent[c.id].orEmpty().isNotEmpty())
+                if (!seen.add(c.id)) return@forEach
+                out += CollectionNode(c, depth, hasChildren = byParent[c.id].orEmpty().any { it.id != c.id })
                 visit(c.id, depth + 1)
             }
     }
     visit(null, 0)
-    // A child whose parent isn't in the list (shared with the user, say) still shows, at the top level.
-    filter { it.parent != null && it.parent.id !in ids }.forEach { orphan ->
-        out += CollectionNode(orphan, 0, hasChildren = byParent[orphan.id].orEmpty().isNotEmpty())
-        visit(orphan.id, 1)
+    // A child whose parent isn't in the list (shared with the user, say) still shows, at the top
+    // level; so does anything a parent loop kept out of the tree.
+    (filter { it.parent != null && it.parent.id !in ids } + this).forEach { c ->
+        if (!seen.add(c.id)) return@forEach
+        out += CollectionNode(c, 0, hasChildren = byParent[c.id].orEmpty().any { it.id != c.id })
+        visit(c.id, 1)
     }
     return out
 }

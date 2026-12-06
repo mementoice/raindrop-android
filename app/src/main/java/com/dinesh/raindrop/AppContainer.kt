@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -37,6 +38,7 @@ class AppContainer(context: Context) {
         token = { tokenStore.token.value },
         // Raindrop refused the token: forget it, and navigation returns to sign-in.
         onUnauthorized = { if (!tokenStore.isDemo) tokenStore.clear() },
+        baseUrl = BuildConfig.API_BASE.toHttpUrl(),
     )
 
     // Opened lazily by Room on first use, off the main thread.
