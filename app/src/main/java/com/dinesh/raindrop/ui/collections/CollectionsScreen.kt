@@ -441,7 +441,8 @@ private fun RecentCarousel(items: List<Raindrop>, onOpen: (Long) -> Unit) {
             contentPadding = PaddingValues(horizontal = 20.dp),
             modifier = Modifier.fillMaxWidth().height(196.dp),
         ) { index ->
-            val raindrop = items[index]
+            // The list can shrink when fresh data replaces the offline copy.
+            val raindrop = items.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
             val shape = MaterialTheme.shapes.extraLarge
             Box(
                 Modifier

@@ -80,7 +80,10 @@ class RaindropCache(private val db: CacheDatabase) {
             block()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: VirtualMachineError) {
+            throw e
+        } catch (_: Throwable) {
+            // Includes Errors such as a broken database library, which must not close the app.
             null
         }
     }
@@ -91,7 +94,9 @@ class RaindropCache(private val db: CacheDatabase) {
             block()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: VirtualMachineError) {
+            throw e
+        } catch (_: Throwable) {
         }
     }
 

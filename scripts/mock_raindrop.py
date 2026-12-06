@@ -3,7 +3,8 @@
 
 Serves the real-shaped answers in app/src/test/resources/raindrop/ (the same files the unit
 tests decode), so no Raindrop account or token is needed. Any bearer token works except
-"bad-token", which gets a 401 like a revoked token would.
+"bad-token", which gets a 401 like a revoked token would, and "empty-token", which is a new
+account with no collections, bookmarks, tags or stats.
 
 Usage: mock_raindrop.py <port> [request-log]
 """
@@ -63,11 +64,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(401, {"result": False, "error": "Unauthorized", "errorMessage": "Invalid token"})
         if not self.headers.get("Authorization", "").startswith("Bearer "):
             return self.send(401, {"result": False, "error": "Unauthorized"})
+        empty = self.headers.get("Authorization", "") == "Bearer empty-token"
         for pattern, name in ROUTES:
             if re.fullmatch(pattern, path):
                 if self.command == "DELETE":
                     return self.send(200, {"result": True})
                 body = fixture(name)
+                if empty and name != "user" and "items" in body:
+                    body = {"result": True, "items": [], "count": 0}
                 # The second page and later of a list are short, like the real API's last page.
                 if name == "raindrops" and not re.search(r"[?&]page=0(&|$)", self.path):
                     body = dict(body, items=body["items"][:5])

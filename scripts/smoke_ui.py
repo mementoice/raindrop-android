@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Drives an installed build through its main screens on an emulator and fails on a crash.
 
-Usage: smoke_ui.py <package> <out-dir> [demo|api]
+Usage: smoke_ui.py <package> <out-dir> [demo|api|api-empty]
 
 demo signs in with the built-in sample data. api signs in with a token against the stand-in
 server (scripts/mock_raindrop.py), so the real network, decoding and cache code runs.
+api-empty does the same for a brand-new account with nothing in it.
 Prints GitHub Actions annotations, so the result shows on the run page.
 """
 import os
@@ -16,6 +17,7 @@ import xml.etree.ElementTree as ET
 
 PKG, OUT = sys.argv[1], sys.argv[2]
 MODE = sys.argv[3] if len(sys.argv) > 3 else "demo"
+LABEL = os.environ.get("SMOKE_PREFIX", "") + MODE
 os.makedirs(OUT, exist_ok=True)
 step_no = 0
 
@@ -75,14 +77,14 @@ def step(name):
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/com.dinesh.raindrop.MainActivity")
 step("launch")
 
-if MODE == "api":
-    # Any token works on the stand-in server; this one never reaches Raindrop.
+if MODE in ("api", "api-empty"):
+    # Any token works on the stand-in server; these never reach Raindrop.
     field = find(cls="android.widget.EditText", timeout=10)
     if field is None:
         print("::error title=Smoke test::Sign-in screen never showed")
         sys.exit(1)
     tap(field)
-    adb("shell", "input", "text", "smoke-test-token")
+    adb("shell", "input", "text", "empty-token" if MODE == "api-empty" else "smoke-test-token")
     adb("shell", "input", "keyevent", "111")  # Escape closes the keyboard
     sign_in = find(text="Sign in", timeout=5)
     if sign_in is None:
@@ -105,6 +107,18 @@ step("collections")
 
 tap(all_tile)
 step("bookmark-list")
+
+if MODE == "api-empty":
+    adb("shell", "input", "keyevent", "4")
+    step("back-to-collections")
+    adb("shell", "am", "force-stop", PKG)
+    adb("shell", "am", "start", "-W", "-n", f"{PKG}/com.dinesh.raindrop.MainActivity")
+    step("relaunch-signed-in")
+    if find(text="All bookmarks", timeout=15) is None:
+        print("::error title=Smoke test::Collections didn't show after a relaunch")
+        sys.exit(1)
+    print(f"::notice title=Smoke test ({LABEL})::Release build ran through {step_no} steps without crashing")
+    sys.exit(0)
 
 size = re.findall(r"\d+", adb("shell", "wm", "size"))
 w, h = int(size[-2]), int(size[-1])
@@ -148,4 +162,4 @@ if find(text="All bookmarks", timeout=15) is None:
     print("::error title=Smoke test::Collections didn't show after a relaunch")
     sys.exit(1)
 
-print(f"::notice title=Smoke test ({MODE})::Release build ran through {step_no} steps without crashing")
+print(f"::notice title=Smoke test ({LABEL})::Release build ran through {step_no} steps without crashing")

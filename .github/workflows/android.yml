@@ -79,7 +79,13 @@ jobs:
   smoke-test:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Android 15, and Android 17, which is what Dinesh's phone runs.
+        api: [35, 37]
+    name: smoke-test (Android API ${{ matrix.api }})
     steps:
       - uses: actions/checkout@v5
 
@@ -109,17 +115,17 @@ jobs:
       - name: Run the release APK on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           disable-animations: true
           # Both runs, even if the first fails, so one push shows every problem.
           script: |
-            status=0; scripts/smoke-test.sh apk/app-release.apk demo || status=1; scripts/smoke-test.sh apk-mock/app-release-mock.apk api || status=1; exit $status
+            export SMOKE_PREFIX="api${{ matrix.api }}-"; status=0; scripts/smoke-test.sh apk/app-release.apk demo || status=1; scripts/smoke-test.sh apk-mock/app-release-mock.apk api || status=1; scripts/smoke-test.sh apk-mock/app-release-mock.apk api-empty || status=1; exit $status
 
       - name: Upload screenshots and logcat
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: smoke-test
+          name: smoke-test-api${{ matrix.api }}
           path: smoke/
