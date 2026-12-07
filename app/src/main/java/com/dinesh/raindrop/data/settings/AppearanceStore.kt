@@ -38,10 +38,13 @@ enum class CardSize(val label: String) {
     Compact("Compact"),
 
     /** Text beside a square cover: the default. */
-    Comfortable("Comfortable"),
+    Comfortable("Regular"),
 
     /** A wide cover above the text, like a card. */
     Large("Large"),
+
+    /** Two cards side by side, each with its cover on top. */
+    Grid("Grid"),
 }
 
 /** What a bookmark card in a collection's list shows. */

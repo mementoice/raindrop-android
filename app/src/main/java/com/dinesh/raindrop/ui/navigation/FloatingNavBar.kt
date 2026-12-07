@@ -3,6 +3,7 @@ package com.dinesh.raindrop.ui.navigation
 import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,16 +28,20 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
+import com.dinesh.raindrop.ui.common.pressHaptic
+import com.dinesh.raindrop.ui.theme.LocalRaindropExtras
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Immutable
@@ -57,12 +62,13 @@ val FloatingBarClearance = BarHeight + BarBottomGap + 16.dp
 val LocalFloatingBarClearance = staticCompositionLocalOf { 0.dp }
 
 /**
- * The bottom navigation: a floating, fully rounded pill of icon-only tabs, inset from the edges,
- * with a round Add button beside it. Content scrolls behind it.
+ * The bottom navigation: a floating, fully rounded, see-through pill of icon-only tabs, inset
+ * from the edges, with a round Add button beside it. Content scrolls behind it.
  *
- * The selected tab sits in an inner pill that slides to the tab you pick on an Expressive spring,
- * stretching a little while it moves. The slide and the stretch run in the layout and draw
- * phases (offset and graphicsLayer lambdas), so moving it never recomposes the bar.
+ * The selected tab sits on a soft accent pill that glides to the tab you pick. It starts moving
+ * the moment the tab is tapped, before the next screen is built, on a spring with no bounce, and
+ * the slide runs in the layout phase (an offset lambda), so moving it never recomposes the bar.
+ * Each tab ticks as the finger lands, not when it lifts.
  */
 @Composable
 fun FloatingNavBar(
@@ -73,10 +79,14 @@ fun FloatingNavBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val slideSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val dark = LocalRaindropExtras.current.dark
+    val scope = rememberCoroutineScope()
     val position = remember { Animatable(selectedIndex.coerceAtLeast(0).toFloat()) }
+    // Back navigation and restored state move the pill too; a tap has already sent it on its way.
     LaunchedEffect(selectedIndex) {
-        if (selectedIndex >= 0) position.animateTo(selectedIndex.toFloat(), slideSpec)
+        if (selectedIndex >= 0 && position.targetValue != selectedIndex.toFloat()) {
+            position.animateTo(selectedIndex.toFloat(), Glide)
+        }
     }
 
     Row(
@@ -90,8 +100,8 @@ fun FloatingNavBar(
             Modifier
                 .height(BarHeight)
                 .clip(CircleShape)
-                .background(colors.surfaceContainerHigh)
-                .border(1.dp, colors.outlineVariant, CircleShape)
+                .background(colors.surfaceContainerHigh.copy(alpha = BarAlpha))
+                .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), CircleShape)
                 .padding(BarPadding),
         ) {
             if (selectedIndex >= 0) {
@@ -99,15 +109,8 @@ fun FloatingNavBar(
                     Modifier
                         .offset { IntOffset((position.value * SlotWidth.toPx()).roundToInt(), 0) }
                         .size(SlotWidth, BarHeight - BarPadding * 2)
-                        .graphicsLayer {
-                            // Squash and stretch with speed: wider and a touch flatter mid-slide.
-                            val stretch = (abs(position.velocity) / 12f).coerceAtMost(0.22f)
-                            scaleX = 1f + stretch
-                            scaleY = 1f - stretch / 3f
-                        }
                         .clip(CircleShape)
-                        .background(colors.surfaceContainerHighest)
-                        .border(1.dp, colors.outline.copy(alpha = 0.45f), CircleShape),
+                        .background(colors.primary.copy(alpha = if (dark) 0.24f else 0.14f)),
                 )
             }
             Row(Modifier.selectableGroup()) {
@@ -115,7 +118,12 @@ fun FloatingNavBar(
                     NavSlot(
                         item = item,
                         selected = index == selectedIndex,
-                        onClick = { onSelect(index) },
+                        onClick = {
+                            if (index != selectedIndex) {
+                                scope.launch { position.animateTo(index.toFloat(), Glide) }
+                            }
+                            onSelect(index)
+                        },
                     )
                 }
             }
@@ -136,8 +144,9 @@ fun FloatingNavBar(
                     scaleY = addScale.value
                 }
                 .clip(CircleShape)
-                .background(colors.surfaceContainerHigh)
-                .border(1.dp, colors.outlineVariant, CircleShape)
+                .background(colors.surfaceContainerHigh.copy(alpha = BarAlpha))
+                .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), CircleShape)
+                .pressHaptic(HapticFeedbackType.Confirm)
                 .clickable(
                     interactionSource = addInteraction,
                     indication = ripple(),
@@ -151,13 +160,19 @@ fun FloatingNavBar(
     }
 }
 
+/** How see-through the bar is: enough to show rows passing behind, not enough to fight the icons. */
+private const val BarAlpha = 0.74f
+
+/** The pill's slide: quick, and settles without overshooting. */
+private val Glide = spring<Float>(dampingRatio = 0.9f, stiffness = 520f)
+
 @Composable
 private fun NavSlot(item: NavBarItem, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = animateFloatAsState(
-        if (pressed) 0.84f else 1f,
+        if (pressed) 0.86f else 1f,
         MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "tabScale",
     )
@@ -165,6 +180,7 @@ private fun NavSlot(item: NavBarItem, selected: Boolean, onClick: () -> Unit) {
         Modifier
             .size(SlotWidth, BarHeight - BarPadding * 2)
             .clip(CircleShape)
+            .then(if (selected) Modifier else Modifier.pressHaptic(HapticFeedbackType.SegmentTick))
             .selectable(
                 selected = selected,
                 interactionSource = interaction,
@@ -177,7 +193,7 @@ private fun NavSlot(item: NavBarItem, selected: Boolean, onClick: () -> Unit) {
         Icon(
             if (selected) item.selectedIcon else item.icon,
             contentDescription = item.label,
-            tint = if (selected) colors.onSurface else colors.onSurfaceVariant,
+            tint = if (selected) colors.primary else colors.onSurfaceVariant,
             modifier = Modifier.graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value

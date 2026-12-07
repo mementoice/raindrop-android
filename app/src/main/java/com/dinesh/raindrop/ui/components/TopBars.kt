@@ -2,6 +2,8 @@
 
 package com.dinesh.raindrop.ui.components
 
+import com.dinesh.raindrop.ui.common.pressHaptic
+import androidx.compose.ui.Modifier
 import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -63,7 +65,7 @@ fun ScreenTopBar(
         },
         navigationIcon = {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
                     Icon(Ph.ArrowLeft, contentDescription = "Back")
                 }
             }

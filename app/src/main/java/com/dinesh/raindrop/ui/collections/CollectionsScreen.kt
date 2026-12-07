@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -366,6 +365,7 @@ private fun Header(state: CollectionsState) {
     }
 }
 
+/** A short count card: icon, name and count on one line. */
 @Composable
 private fun SystemTile(
     icon: ImageVector,
@@ -376,29 +376,30 @@ private fun SystemTile(
     modifier: Modifier = Modifier,
 ) {
     val shape = MaterialTheme.shapes.large
-    Column(
+    Row(
         modifier
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .clickable(onClickLabel = label, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.weight(1f))
-            MetaText(label)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(count.toString(), style = MaterialTheme.typography.displaySmall)
-            Text(title, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
-        }
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            title,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(count.toString(), style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -410,16 +411,24 @@ private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: ()
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
-            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MetaText("${title.uppercase()} · $count")
+        // The main folders (the web app's groups) read as headings over the collections in them.
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, fontWeight = FontWeight.SemiBold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Text(count.toString(), style = CountStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Icon(
             Ph.CaretRight,
             contentDescription = if (open) "Fold $title" else "Unfold $title",
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(12.dp).rotate(turn),
+            modifier = Modifier.size(16.dp).rotate(turn),
         )
     }
 }

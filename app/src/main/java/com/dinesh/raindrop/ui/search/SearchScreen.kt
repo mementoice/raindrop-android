@@ -3,6 +3,7 @@
 package com.dinesh.raindrop.ui.search
 
 import com.dinesh.raindrop.ui.icons.Ph
+import com.dinesh.raindrop.ui.common.pressHaptic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -163,6 +164,7 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
     val collections by vm.collections.collectAsStateWithLifecycle()
     val recent by vm.recent.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
+    val haptics = LocalHapticFeedback.current
     val titles = remember(collections) { collections.associate { it.id to it.title } }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -215,7 +217,10 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
                 ) {
                     items(recent, key = { it }, contentType = { "recent" }) { text ->
                         AssistChip(
-                            onClick = { vm.setText(text) },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                vm.setText(text)
+                            },
                             label = { Text(text) },
                             leadingIcon = { Icon(Ph.ClockCounterClockwise, null, Modifier.size(16.dp)) },
                         )
@@ -296,7 +301,7 @@ private fun SearchField(text: String, onTextChange: (String) -> Unit, onSearch: 
                     field()
                 }
                 if (text.isNotEmpty()) {
-                    IconButton(onClick = { onTextChange("") }) {
+                    IconButton(onClick = { onTextChange("") }, modifier = Modifier.pressHaptic()) {
                         Icon(Ph.XCircle, contentDescription = "Clear", tint = colors.onSurfaceVariant)
                     }
                 } else {

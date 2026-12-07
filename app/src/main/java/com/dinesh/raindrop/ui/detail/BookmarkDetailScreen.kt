@@ -2,6 +2,7 @@
 
 package com.dinesh.raindrop.ui.detail
 
+import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.icons.Ph
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
@@ -244,7 +245,7 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
                 onBack = onBack,
                 actions = {
                     val saved = state.saved ?: return@ScreenTopBar
-                    IconButton(onClick = {
+                    IconButton(modifier = Modifier.pressHaptic(), onClick = {
                         val send = Intent(Intent.ACTION_SEND)
                             .setType("text/plain")
                             .putExtra(Intent.EXTRA_SUBJECT, saved.title)
@@ -254,7 +255,7 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
                         Icon(Ph.ShareNetwork, contentDescription = "Share")
                     }
                     Box {
-                        IconButton(onClick = { menu = true }) {
+                        IconButton(onClick = { menu = true }, modifier = Modifier.pressHaptic()) {
                             Icon(Ph.DotsThreeVertical, contentDescription = "More")
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {

@@ -2,6 +2,7 @@
 
 package com.dinesh.raindrop.ui.settings
 
+import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,6 +54,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.dinesh.raindrop.ui.common.toggle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
@@ -118,7 +122,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = { Text("Settings") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
                         Icon(Ph.ArrowLeft, contentDescription = "Back")
                     }
                 },
@@ -222,6 +226,7 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun AppearanceSection() {
     val store = LocalAppDependencies.current.appearance
+    val haptics = LocalHapticFeedback.current
     val appearance by store.appearance.collectAsStateWithLifecycle()
     val dark = appearance.isDark()
     val context = LocalContext.current
@@ -251,7 +256,10 @@ private fun AppearanceSection() {
                 Column(
                     Modifier
                         .width(60.dp)
-                        .selectable(selected = selected, role = Role.RadioButton) { store.setPalette(palette) },
+                        .selectable(selected = selected, role = Role.RadioButton) {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            store.setPalette(palette)
+                        },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
@@ -294,7 +302,7 @@ private fun AppearanceSection() {
         DarkMode.entries.forEachIndexed { index, mode ->
             SegmentedButton(
                 selected = appearance.mode == mode,
-                onClick = { store.setMode(mode) },
+                onClick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); store.setMode(mode) },
                 shape = SegmentedButtonDefaults.itemShape(index, DarkMode.entries.size),
             ) { Text(mode.label) }
         }
@@ -304,9 +312,9 @@ private fun AppearanceSection() {
         headlineContent = { Text("Pure black") },
         supportingContent = { Text("A true black background in dark mode") },
         trailingContent = {
-            Switch(checked = appearance.pureBlack, onCheckedChange = store::setPureBlack)
+            Switch(checked = appearance.pureBlack, onCheckedChange = { haptics.toggle(it); store.setPureBlack(it) })
         },
-        modifier = Modifier.clickable { store.setPureBlack(!appearance.pureBlack) },
+        modifier = Modifier.clickable { haptics.toggle(!appearance.pureBlack); store.setPureBlack(!appearance.pureBlack) },
     )
 }
 

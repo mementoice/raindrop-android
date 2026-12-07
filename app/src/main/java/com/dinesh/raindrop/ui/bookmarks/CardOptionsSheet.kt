@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.dinesh.raindrop.data.settings.CardSize
 import com.dinesh.raindrop.data.settings.CardStyle
+import com.dinesh.raindrop.ui.common.toggle
 import com.dinesh.raindrop.ui.components.MetaText
 
 /**
@@ -68,7 +69,9 @@ fun CardOptionsSheet(style: CardStyle, onChange: (CardStyle) -> Unit, onDismiss:
                             onChange(style.copy(size = size))
                         },
                         shape = SegmentedButtonDefaults.itemShape(index, CardSize.entries.size),
-                    ) { Text(size.label) }
+                        // Four choices fit across a phone only without the tick.
+                        icon = {},
+                    ) { Text(size.label, maxLines = 1) }
                 }
             }
 
@@ -95,12 +98,17 @@ private fun Toggle(
     background: androidx.compose.ui.graphics.Color,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
+    val change = { on: Boolean ->
+        haptics.toggle(on)
+        onCheckedChange(on)
+    }
     ListItem(
         headlineContent = { Text(label) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = change, enabled = enabled) },
         colors = ListItemDefaults.colors(containerColor = background),
         modifier = Modifier
             .padding(horizontal = 8.dp)
-            .clickable(enabled = enabled) { onCheckedChange(!checked) },
+            .clickable(enabled = enabled) { change(!checked) },
     )
 }

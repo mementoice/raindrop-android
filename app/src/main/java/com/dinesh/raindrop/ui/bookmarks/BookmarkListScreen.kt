@@ -2,6 +2,7 @@
 
 package com.dinesh.raindrop.ui.bookmarks
 
+import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import com.dinesh.raindrop.data.model.BookmarkType
 import com.dinesh.raindrop.data.model.RaindropQuery
 import com.dinesh.raindrop.data.model.SortOrder
 import com.dinesh.raindrop.data.model.SystemCollection
+import com.dinesh.raindrop.data.settings.CardSize
 import com.dinesh.raindrop.ui.common.BookmarkPager
 import com.dinesh.raindrop.ui.common.PagedBookmarks
 import com.dinesh.raindrop.ui.components.BookmarkList
@@ -148,10 +150,10 @@ fun BookmarkListScreen(
                 scrolled = scrolled,
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = { cardOptions = true }) {
+                    IconButton(onClick = { cardOptions = true }, modifier = Modifier.pressHaptic()) {
                         Icon(Ph.Cards, contentDescription = "Card options")
                     }
-                    IconButton(onClick = { sortMenu = true }) {
+                    IconButton(onClick = { sortMenu = true }, modifier = Modifier.pressHaptic()) {
                         Icon(Ph.SortAscending, contentDescription = "Sort")
                     }
                     DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
@@ -182,6 +184,7 @@ fun BookmarkListScreen(
                 MediumFloatingActionButton(
                     onClick = { onAdd(if (collectionId > 0) collectionId else SystemCollection.UNSORTED) },
                     shape = MaterialShapes.Cookie9Sided.toShape(),
+                    modifier = Modifier.pressHaptic(HapticFeedbackType.Confirm),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
@@ -195,6 +198,7 @@ fun BookmarkListScreen(
             onRefresh = vm::refresh,
             onLoadMore = vm::loadMore,
             listState = listState,
+            columns = if (cards.size == CardSize.Grid) 2 else 1,
             // Edge to edge: rows run on behind the gesture area and stop clear of the FAB.
             contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 112.dp),
             modifier = Modifier.padding(top = padding.calculateTopPadding()),

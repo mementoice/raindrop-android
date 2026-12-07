@@ -27,8 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -93,7 +91,6 @@ fun RaindropNavHost(
     navController: NavHostController = rememberNavController(),
 ) {
     val deps = LocalAppDependencies.current
-    val haptics = LocalHapticFeedback.current
     val token by deps.tokenStore.token.collectAsStateWithLifecycle()
     // Decided once, when the host is first composed; later changes navigate instead.
     val startDestination: Any = remember { if (deps.tokenStore.token.value.isNullOrBlank()) SignInRoute else MainGraph }
@@ -204,19 +201,18 @@ fun RaindropNavHost(
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Box(contentAlignment = Alignment.BottomCenter) {
-                // A soft fade under the bar, so rows passing behind it don't fight with the icons.
+                // A light fade under the see-through bar, so rows passing behind it don't fight with the icons.
                 val surface = MaterialTheme.colorScheme.surface
                 Box(
                     Modifier
                         .matchParentSize()
-                        .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface.copy(alpha = 0.92f)))),
+                        .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface.copy(alpha = 0.55f)))),
                 )
                 FloatingNavBar(
                     items = tabItems,
                     selectedIndex = selectedTab,
                     onSelect = { index ->
                         val tab = tabs[index]
-                        if (index != selectedTab) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         navController.navigate(tab.route) {
                             // Collections is always the root of the signed-in graph.
                             popUpTo(CollectionsRoute) { saveState = true }
@@ -225,7 +221,6 @@ fun RaindropNavHost(
                         }
                     },
                     onAdd = {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         addInto = SystemCollection.UNSORTED
                     },
                     modifier = Modifier.padding(top = 24.dp),

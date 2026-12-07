@@ -120,24 +120,26 @@ if MODE == "api-empty":
     print(f"::notice title=Smoke test ({LABEL})::Release build ran through {step_no} steps without crashing")
     sys.exit(0)
 
-# The card options sheet, and the list redrawn with large cards.
+# The card options sheet, and the list redrawn as large cards, then as the two-column grid.
 options = find(text="Card options", timeout=5)
 if options is not None:
     tap(options)
     step("card-options")
-    large = find(text="Large", timeout=5)
-    if large is not None:
-        tap(large)
-        step("card-size-large")
+    for size in ("Large", "Grid"):
+        choice = find(text=size, timeout=5)
+        if choice is not None:
+            tap(choice)
+            step(f"card-size-{size.lower()}")
     adb("shell", "input", "keyevent", "4")
-    step("large-cards")
+    step("grid-cards")
 
 size = re.findall(r"\d+", adb("shell", "wm", "size"))
 w, h = int(size[-2]), int(size[-1])
 adb("shell", "input", "swipe", str(w // 2), str(h * 3 // 4), str(w // 2), str(h // 4), "200")
 step("scroll-list")
 
-adb("shell", "input", "tap", str(w // 2), str(h // 2))
+# A quarter of the way across lands on a bookmark in the list and in the grid's left column.
+adb("shell", "input", "tap", str(w // 4), str(h // 2))
 step("bookmark-detail")
 
 adb("shell", "input", "keyevent", "4")

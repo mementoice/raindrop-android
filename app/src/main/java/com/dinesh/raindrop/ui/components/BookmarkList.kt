@@ -59,6 +59,7 @@ import com.dinesh.raindrop.ui.theme.CollectionTint
 import com.dinesh.raindrop.ui.theme.LocalRaindropExtras
 
 private const val ROW = "bookmark"
+private const val GRID_ROW = "bookmark-pair"
 private const val STATUS = "status"
 
 /**
@@ -73,6 +74,8 @@ fun BookmarkList(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
+    /** Rows laid side by side; 2 for the two-column grid. */
+    columns: Int = 1,
     header: LazyListScope.() -> Unit = {},
     empty: @Composable () -> Unit = {
         EmptyState("No bookmarks here yet", icon = Ph.BookmarkSimple)
@@ -110,8 +113,21 @@ fun BookmarkList(
                     SkeletonRow()
                 }
                 state.items.isEmpty() && state.error == null -> item(key = "empty", contentType = STATUS) { empty() }
-                else -> items(state.items, key = { it.id }, contentType = { ROW }) { raindrop ->
+                columns <= 1 -> items(state.items, key = { it.id }, contentType = { ROW }) { raindrop ->
                     row(raindrop)
+                }
+                else -> items(
+                    state.items.chunked(columns),
+                    key = { pair -> "row-${pair.first().id}" },
+                    contentType = { GRID_ROW },
+                ) { pair ->
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        pair.forEach { raindrop -> Box(Modifier.weight(1f)) { row(raindrop) } }
+                        repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
             if (state.isLoadingMore) {
@@ -151,6 +167,7 @@ fun BookmarkRow(
 ) {
     when (style.size) {
         CardSize.Large -> LargeCard(raindrop, onClick, style, modifier)
+        CardSize.Grid -> GridCard(raindrop, onClick, style, modifier)
         else -> Column(modifier) {
             val compact = style.size == CardSize.Compact
             Row(
@@ -209,6 +226,69 @@ private fun LargeCard(raindrop: Raindrop, onClick: () -> Unit, style: CardStyle,
             )
         }
         CardText(raindrop, style, compact = false, Modifier.padding(horizontal = 16.dp, vertical = 14.dp), large = true)
+    }
+}
+
+/**
+ * One of two cards side by side: the cover on top, then the text. Each part keeps its space even
+ * when a bookmark has nothing to put there, so the two cards in a row stay the same height.
+ */
+@Composable
+private fun GridCard(raindrop: Raindrop, onClick: () -> Unit, style: CardStyle, modifier: Modifier) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick),
+    ) {
+        if (style.cover) {
+            Cover(
+                url = raindrop.cover,
+                domain = raindrop.domain,
+                tint = CollectionTint.forCollection(raindrop.collection.id),
+                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+                letterSize = 32.sp,
+                modifier = Modifier.sharedCover(raindrop.id, 18.dp).fillMaxWidth().aspectRatio(4f / 3f),
+            )
+        }
+        Column(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (style.meta) {
+                MetaText(if (raindrop.important) "★ ${raindrop.domain}" else raindrop.domain)
+            }
+            if (style.title || !style.cover) {
+                Text(
+                    raindrop.title.ifBlank { raindrop.domain },
+                    style = MaterialTheme.typography.titleSmall,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (style.excerpt) {
+                Text(
+                    raindrop.excerpt,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    minLines = 3,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (style.tags) {
+                Box(Modifier.height(24.dp), contentAlignment = Alignment.CenterStart) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        maxLines = 1,
+                    ) {
+                        raindrop.tags.forEach { TagPill(it) }
+                    }
+                }
+            }
+        }
     }
 }
 
