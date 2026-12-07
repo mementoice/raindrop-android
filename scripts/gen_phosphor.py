@@ -52,6 +52,8 @@ ICONS = {
     "Article": ("article", True),
     "Palette": ("palette", False),
     "Cards": ("cards", False),
+    "Sun": ("sun", False),
+    "Moon": ("moon", False),
 }
 
 

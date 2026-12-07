@@ -144,16 +144,22 @@ step("bookmark-detail")
 
 adb("shell", "input", "keyevent", "4")
 step("back-to-list")
+
+# Inside a collection, All, Links, Articles... are pages side by side: a sideways swipe moves to
+# Links, a tap on a tab jumps to it, and the opposite swipe comes back.
+adb("shell", "input", "swipe", str(w * 17 // 20), str(h // 2), str(w * 3 // 20), str(h // 2), "180")
+step("swipe-to-links")
+articles = find(text="Articles", timeout=5)
+if articles is not None:
+    tap(articles)
+    step("tab-articles")
+adb("shell", "input", "swipe", str(w * 3 // 20), str(h // 2), str(w * 17 // 20), str(h // 2), "180")
+step("swipe-back")
+
 adb("shell", "input", "keyevent", "4")
 step("back-to-collections")
 
-# The tab screens are pages side by side: a sideways swipe over the folder list moves to Search,
-# and the opposite swipe comes back.
-adb("shell", "input", "swipe", str(w * 17 // 20), str(h * 7 // 10), str(w * 3 // 20), str(h * 7 // 10), "180")
-step("swipe-to-search")
-adb("shell", "input", "swipe", str(w * 3 // 20), str(h * 7 // 10), str(w * 17 // 20), str(h * 7 // 10), "180")
-step("swipe-back-to-collections")
-
+# Search opens from the magnifier in the Collections top bar and has its own back arrow.
 search = find(text="Search")
 if search is not None:
     tap(search)
@@ -163,12 +169,22 @@ if search is not None:
         tap(box)
         adb("shell", "input", "text", "design")
         step("search-results")
-    adb("shell", "input", "keyevent", "4")
+    adb("shell", "input", "keyevent", "111")  # Escape closes the keyboard
+    back = find(text="Back", timeout=5)
+    if back is not None:
+        tap(back)
+    else:
+        adb("shell", "input", "keyevent", "4")
+    step("back-from-search")
 
 tags = find(text="Tags")
 if tags is not None:
     tap(tags)
     step("tags")
+settings = find(text="Settings")
+if settings is not None:
+    tap(settings)
+    step("settings")
 
 # The same screens in dark mode, which is a separate set of colours.
 adb("shell", "cmd", "uimode", "night", "yes")
@@ -182,6 +198,16 @@ step("relaunch-signed-in")
 if find(text="All bookmarks", timeout=15) is None:
     print("::error title=Smoke test::Collections didn't show after a relaunch")
     sys.exit(1)
+
+# The switch where Settings used to sit flips the app to dark and back to light.
+to_dark = find(text="Switch to dark mode", timeout=5)
+if to_dark is not None:
+    tap(to_dark)
+    step("switch-to-dark")
+    to_light = find(text="Switch to light mode", timeout=5)
+    if to_light is not None:
+        tap(to_light)
+        step("switch-to-light")
 
 if MODE == "api":
     # Sharing a link from another app saves it to Unsorted with no questions asked: the stand-in

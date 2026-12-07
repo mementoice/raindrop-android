@@ -155,7 +155,7 @@ class SearchViewModel(private val repository: RaindropRepository) : ViewModel() 
 }
 
 @Composable
-fun SearchScreen(onOpen: (Long) -> Unit) {
+fun SearchScreen(onOpen: (Long) -> Unit, onBack: () -> Unit) {
     val deps = LocalAppDependencies.current
     val vm = viewModel { SearchViewModel(deps.repository) }
     val filters by vm.filters.collectAsStateWithLifecycle()
@@ -168,12 +168,21 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
     val titles = remember(collections) { collections.associate { it.id to it.title } }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        SearchField(
-            text = filters.text,
-            onTextChange = vm::setText,
-            onSearch = { vm.rememberText(); focus.clearFocus() },
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-        )
+        // Search opens from the Collections top bar now, so it carries its own way back.
+        Row(
+            Modifier.padding(start = 4.dp, end = 16.dp, top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
+                Icon(Ph.ArrowLeft, contentDescription = "Back")
+            }
+            SearchField(
+                text = filters.text,
+                onTextChange = vm::setText,
+                onSearch = { vm.rememberText(); focus.clearFocus() },
+                modifier = Modifier.weight(1f),
+            )
+        }
 
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),

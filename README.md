@@ -37,15 +37,15 @@ Checked on 2026-12-06. All live in `gradle/libs.versions.toml`.
 | Screen | File | What it does |
 |---|---|---|
 | Sign-in | `ui/signin` | Paste a test token. OAuth comes later. |
-| Collections | `ui/collections` | All, Unsorted, nested collections with counts, Trash. Pull to refresh. |
-| Bookmark list | `ui/bookmarks` | Cover, title, site, tags. Pull to refresh, paging, sort. |
+| Collections | `ui/collections` | All, Unsorted, nested collections with counts, Trash. Pull to refresh. The top bar has Search and a light/dark switch. |
+| Bookmark list | `ui/bookmarks` | Cover, title, site, tags. Pull to refresh, paging, sort. All, Links, Articles, Videos and the other types are tabs you can swipe between. |
 | Bookmark detail | `ui/detail` | Opens the page in a Custom Tab; edits title, note, tags and collection; shows highlights; moves to Trash. |
 | Add bookmark | `ui/add` | A sheet over the current screen, from the + button. Suggests tags already used on the same site. Android's share menu (`share/ShareActivity`) saves straight to Unsorted instead. |
 | Search | `ui/search` | Text with matches marked, plus Type, Tag and Collection filters and recent searches. |
 | Tags | `ui/tags` | Every tag with its count; a tap lists its bookmarks. |
 | Settings | `ui/settings` | Account, image cache, version, sign-out. |
 
-The bottom bar holds Collections, Search and Tags (`ui/navigation/RaindropNavHost.kt`).
+The bottom bar holds Collections, Tags and Settings (`ui/navigation/RaindropNavHost.kt`). Search opens from the Collections top bar.
 
 ## Design
 

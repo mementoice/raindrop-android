@@ -56,6 +56,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dinesh.raindrop.data.LocalAppDependencies
+import com.dinesh.raindrop.data.settings.DarkMode
+import com.dinesh.raindrop.ui.theme.LocalRaindropExtras
 import com.dinesh.raindrop.data.RaindropRepository
 import com.dinesh.raindrop.data.model.Collection
 import com.dinesh.raindrop.data.model.CollectionGroup
@@ -202,7 +204,6 @@ fun CollectionsScreen(
     onOpenCollection: (id: Long, title: String) -> Unit,
     onOpenBookmark: (id: Long) -> Unit,
     onSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     val deps = LocalAppDependencies.current
     val vm = viewModel { CollectionsViewModel(deps.repository) }
@@ -221,8 +222,18 @@ fun CollectionsScreen(
                     IconButton(onClick = onSearch) {
                         Icon(Ph.MagnifyingGlass, contentDescription = "Search")
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Ph.GearSix, contentDescription = "Settings")
+                    // Settings is a tab now; its old place flips between light and dark.
+                    val dark = LocalRaindropExtras.current.dark
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            deps.appearance.setMode(if (dark) DarkMode.Light else DarkMode.Dark)
+                        },
+                    ) {
+                        Icon(
+                            if (dark) Ph.Sun else Ph.Moon,
+                            contentDescription = if (dark) "Switch to light mode" else "Switch to dark mode",
+                        )
                     }
                 },
             )
@@ -413,7 +424,8 @@ private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: ()
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = 10.dp)
+            // Room above each main folder so the groups read as separate blocks.
+            .padding(top = 26.dp)
             .clickable(onClick = onToggle)
             .drawBehind {
                 val stroke = 1.dp.toPx()
@@ -565,7 +577,8 @@ private fun TrashRow(count: Int, onClick: () -> Unit) {
  */
 @Composable
 private fun RecentCarousel(items: List<Raindrop>, onOpen: (Long) -> Unit) {
-    Column(Modifier.padding(top = 24.dp)) {
+    // Extra room underneath keeps the carousel apart from the first main folder.
+    Column(Modifier.padding(top = 24.dp, bottom = 14.dp)) {
         MetaText("Recently saved", modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
         val carousel = rememberCarouselState { items.size }
         HorizontalMultiBrowseCarousel(

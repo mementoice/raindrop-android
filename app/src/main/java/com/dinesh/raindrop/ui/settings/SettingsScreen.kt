@@ -44,6 +44,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import com.dinesh.raindrop.ui.navigation.LocalFloatingBarClearance
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -111,7 +114,7 @@ class SettingsViewModel(private val deps: AppDependencies) : ViewModel() {
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: (() -> Unit)? = null) {
     val deps = LocalAppDependencies.current
     val vm = viewModel { SettingsViewModel(deps) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -122,8 +125,11 @@ fun SettingsScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = { Text("Settings") },
                 navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
-                        Icon(Ph.ArrowLeft, contentDescription = "Back")
+                    // As a tab it has no back arrow; the floating bar moves between pages.
+                    if (onBack != null) {
+                        IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
+                            Icon(Ph.ArrowLeft, contentDescription = "Back")
+                        }
                     }
                 },
             )
@@ -196,6 +202,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier.clickable { confirmSignOut = true },
             )
+            // The last rows scroll clear of the floating bar.
+            Spacer(Modifier.height(LocalFloatingBarClearance.current))
         }
     }
 

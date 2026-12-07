@@ -9,8 +9,9 @@ import kotlinx.serialization.Serializable
 /** The signed-in part of the app, so sign-out can drop all of it at once. */
 @Serializable data object MainGraph
 
-/** Collections, Search and Tags: three pages side by side that you swipe between. */
-@Serializable data object HomeTabsRoute
+@Serializable data object CollectionsRoute
+@Serializable data object SearchRoute
+@Serializable data object TagsRoute
 @Serializable data object SettingsRoute
 
 @Serializable

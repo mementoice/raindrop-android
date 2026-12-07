@@ -32,6 +32,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,12 +82,15 @@ class BookmarkListViewModel(
     repository: RaindropRepository,
     collectionId: Long,
     tag: String?,
+    /** The type tab this list belongs to; null is All. */
+    type: BookmarkType? = null,
+    sort: SortOrder = SortOrder.Newest,
 ) : ViewModel() {
     private val pager = BookmarkPager(viewModelScope, repository)
     val bookmarks: StateFlow<PagedBookmarks> = pager.state
 
     private val _query = MutableStateFlow(
-        RaindropQuery(collectionId = collectionId, tags = listOfNotNull(tag)),
+        RaindropQuery(collectionId = collectionId, tags = listOfNotNull(tag), type = type, sort = sort),
     )
     val query: StateFlow<RaindropQuery> = _query.asStateFlow()
 
@@ -85,7 +100,8 @@ class BookmarkListViewModel(
 
     init {
         pager.load(_query.value)
-        if (collectionId > 0) {
+        // Only the All tab shows the nested folders, so only it looks them up.
+        if (collectionId > 0 && type == null) {
             viewModelScope.launch {
                 fun pick(all: List<Collection>) = all
                     .filter { it.parent?.id == collectionId && it.id != collectionId }
@@ -106,18 +122,15 @@ class BookmarkListViewModel(
     fun refresh() = pager.refresh()
     fun loadMore() = pager.loadMore()
 
-    fun setType(type: BookmarkType?) {
-        if (type == _query.value.type) return
-        _query.value = _query.value.copy(type = type)
-        pager.load(_query.value)
-    }
-
     fun setSort(sort: SortOrder) {
         if (sort == _query.value.sort) return
         _query.value = _query.value.copy(sort = sort)
         pager.load(_query.value)
     }
 }
+
+/** The type tabs inside a collection, in order: All, then one per bookmark type. */
+private val TypeTabs: List<BookmarkType?> = listOf<BookmarkType?>(null) + BookmarkType.entries
 
 @Composable
 fun BookmarkListScreen(
@@ -130,53 +143,77 @@ fun BookmarkListScreen(
     onOpenCollection: (id: Long, title: String) -> Unit = { _, _ -> },
 ) {
     val deps = LocalAppDependencies.current
-    val vm = viewModel(key = "list-$collectionId-$tag") { BookmarkListViewModel(deps.repository, collectionId, tag) }
-    val state by vm.bookmarks.collectAsStateWithLifecycle()
-    val query by vm.query.collectAsStateWithLifecycle()
-    val children by vm.children.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
-    val scrolled by listState.rememberScrolledPastHeader()
     val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    var sortName by rememberSaveable { mutableStateOf(SortOrder.Newest.name) }
+    val sort = SortOrder.valueOf(sortName)
     var sortMenu by remember { mutableStateOf(false) }
     var cardOptions by remember { mutableStateOf(false) }
     val appearance by deps.appearance.appearance.collectAsStateWithLifecycle()
     val cards = appearance.cards
     val isTrash = collectionId == SystemCollection.TRASH
 
+    // All, Links, Articles, Videos... sit side by side: swipe sideways or tap a tab to move.
+    val pager = rememberPagerState { TypeTabs.size }
+    val listStates = TypeTabs.map { rememberLazyListState() }
+    val scrolled by listStates[pager.currentPage].rememberScrolledPastHeader()
+    // The All tab's list, read here too so its tab can show the total.
+    val allVm = listViewModel(collectionId, tag, null, sort)
+    val allState by allVm.bookmarks.collectAsStateWithLifecycle()
+
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.targetPage }.drop(1).collect {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+    }
+
+    val motion = MaterialTheme.motionScheme
+    val lift by animateFloatAsState(if (scrolled) 1f else 0f, motion.defaultEffectsSpec(), label = "tabs-lift")
+    val colors = MaterialTheme.colorScheme
+
     Scaffold(
         topBar = {
-            ScreenTopBar(
-                title = title,
-                scrolled = scrolled,
-                onBack = onBack,
-                actions = {
-                    IconButton(onClick = { cardOptions = true }, modifier = Modifier.pressHaptic()) {
-                        Icon(Ph.Cards, contentDescription = "Card options")
-                    }
-                    IconButton(onClick = { sortMenu = true }, modifier = Modifier.pressHaptic()) {
-                        Icon(Ph.SortAscending, contentDescription = "Sort")
-                    }
-                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                        listOf(
-                            SortOrder.Newest to "Newest first",
-                            SortOrder.Oldest to "Oldest first",
-                            SortOrder.Title to "By title",
-                        ).forEach { (sort, label) ->
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                trailingIcon = {
-                                    if (query.sort == sort) Icon(Ph.Check, contentDescription = "Selected")
-                                },
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                    vm.setSort(sort)
-                                    sortMenu = false
-                                },
-                            )
+            Column {
+                ScreenTopBar(
+                    title = title,
+                    scrolled = scrolled,
+                    onBack = onBack,
+                    pinnedTitle = true,
+                    actions = {
+                        IconButton(onClick = { cardOptions = true }, modifier = Modifier.pressHaptic()) {
+                            Icon(Ph.Cards, contentDescription = "Card options")
                         }
-                    }
-                },
-            )
+                        IconButton(onClick = { sortMenu = true }, modifier = Modifier.pressHaptic()) {
+                            Icon(Ph.SortAscending, contentDescription = "Sort")
+                        }
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            listOf(
+                                SortOrder.Newest to "Newest first",
+                                SortOrder.Oldest to "Oldest first",
+                                SortOrder.Title to "By title",
+                            ).forEach { (option, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    trailingIcon = {
+                                        if (sort == option) Icon(Ph.Check, contentDescription = "Selected")
+                                    },
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                        sortName = option.name
+                                        sortMenu = false
+                                    },
+                                )
+                            }
+                        }
+                    },
+                )
+                TypeTabsRow(
+                    selected = pager.targetPage,
+                    allTotal = allState.total.takeIf { allState.loaded },
+                    onSelect = { index -> scope.launch { pager.animateScrollToPage(index) } },
+                    modifier = Modifier.background(lerp(colors.surface, colors.surfaceContainer, lift)),
+                )
+            }
         },
         floatingActionButton = {
             if (!isTrash) {
@@ -193,59 +230,66 @@ fun BookmarkListScreen(
             }
         },
     ) { padding ->
-        BookmarkList(
-            state = state,
-            onRefresh = vm::refresh,
-            onLoadMore = vm::loadMore,
-            listState = listState,
-            columns = if (cards.size == CardSize.Grid) 2 else 1,
-            // Edge to edge: rows run on behind the gesture area and stop clear of the FAB.
-            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 112.dp),
-            modifier = Modifier.padding(top = padding.calculateTopPadding()),
-            header = {
-                item(key = "title", contentType = "header") {
-                    Column(
-                        Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(title, style = MaterialTheme.typography.headlineMedium)
-                        MetaText(if (state.loaded) "${state.total} links" else " ")
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            key = { TypeTabs[it]?.name ?: "all" },
+        ) { page ->
+            val type = TypeTabs[page]
+            val vm = if (type == null) allVm else listViewModel(collectionId, tag, type, sort)
+            LaunchedEffect(vm, sort) { vm.setSort(sort) }
+            val state by vm.bookmarks.collectAsStateWithLifecycle()
+            val children by vm.children.collectAsStateWithLifecycle()
+            BookmarkList(
+                state = state,
+                onRefresh = vm::refresh,
+                onLoadMore = vm::loadMore,
+                listState = listStates[page],
+                columns = if (cards.size == CardSize.Grid) 2 else 1,
+                // Edge to edge: rows run on behind the gesture area and stop clear of the FAB.
+                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 112.dp),
+                header = {
+                    item(key = "count", contentType = "header") {
+                        val noun = type?.plural?.lowercase() ?: "links"
+                        MetaText(
+                            if (state.loaded) "${state.total} $noun" else " ",
+                            Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
+                        )
                     }
-                }
-                if (children.isNotEmpty()) {
-                    item(key = "children", contentType = "children") {
-                        NestedCollections(children, onOpen = onOpenCollection)
+                    if (type == null && children.isNotEmpty()) {
+                        item(key = "children", contentType = "children") {
+                            NestedCollections(children, onOpen = onOpenCollection)
+                        }
                     }
-                }
-                item(key = "types", contentType = "chips") {
-                    TypeChips(
-                        selected = query.type,
-                        total = state.total.takeIf { state.loaded && query.type == null },
-                        onSelect = { type ->
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            vm.setType(type)
-                        },
-                    )
-                }
-            },
-            empty = {
-                when {
-                    isTrash -> EmptyState("Trash is empty", icon = Ph.Trash)
-                    query.type != null -> EmptyState("No ${query.type!!.plural.lowercase()} here")
-                    else -> EmptyState(
-                        "Nothing saved here yet",
-                        "Save a link with the + button, or share it to this app from your browser.",
-                        icon = Ph.BookmarkSimple,
-                    )
-                }
-            },
-        ) { raindrop ->
-            BookmarkRow(raindrop, onClick = { onOpen(raindrop.id) }, style = cards)
+                },
+                empty = {
+                    when {
+                        isTrash && type == null -> EmptyState("Trash is empty", icon = Ph.Trash)
+                        type != null -> EmptyState("No ${type.plural.lowercase()} here")
+                        else -> EmptyState(
+                            "Nothing saved here yet",
+                            "Save a link with the + button, or share it to this app from your browser.",
+                            icon = Ph.BookmarkSimple,
+                        )
+                    }
+                },
+            ) { raindrop ->
+                BookmarkRow(raindrop, onClick = { onOpen(raindrop.id) }, style = cards)
+            }
         }
     }
 
     if (cardOptions) {
         CardOptionsSheet(style = cards, onChange = deps.appearance::setCards, onDismiss = { cardOptions = false })
+    }
+}
+
+/** One list per type tab, kept for as long as this collection stays open. */
+@Composable
+private fun listViewModel(collectionId: Long, tag: String?, type: BookmarkType?, sort: SortOrder): BookmarkListViewModel {
+    val deps = LocalAppDependencies.current
+    return viewModel(key = "list-$collectionId-$tag-${type?.name ?: "all"}") {
+        BookmarkListViewModel(deps.repository, collectionId, tag, type, sort)
     }
 }
 
@@ -278,25 +322,37 @@ private fun NestedCollections(children: List<Collection>, onOpen: (Long, String)
     }
 }
 
-/** All, then one chip per bookmark type. Picking the selected type again goes back to All. */
+/**
+ * All, then one chip per bookmark type, pinned under the top bar. The selected chip follows the
+ * pages as they are swiped; tapping the selected type again goes back to All.
+ */
 @Composable
-private fun TypeChips(selected: BookmarkType?, total: Int?, onSelect: (BookmarkType?) -> Unit) {
+private fun TypeTabsRow(selected: Int, allTotal: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val rowState = rememberLazyListState()
+    // Keep the selected chip in view when a swipe moves to a tab that is off the edge.
+    LaunchedEffect(selected) {
+        val info = rowState.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == selected }
+        val fullyVisible = item != null &&
+            item.offset >= info.viewportStartOffset &&
+            item.offset + item.size <= info.viewportEndOffset
+        if (!fullyVisible) rowState.animateScrollToItem((selected - 1).coerceAtLeast(0))
+    }
     LazyRow(
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 8.dp),
+        state = rowState,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "all") {
+        itemsIndexed(TypeTabs, key = { _, type -> type?.name ?: "all" }) { index, type ->
             FilterToggle(
-                checked = selected == null,
-                onClick = { onSelect(null) },
-                label = if (total != null) "All $total" else "All",
-            )
-        }
-        items(BookmarkType.entries, key = { it.name }) { type ->
-            FilterToggle(
-                checked = selected == type,
-                onClick = { onSelect(if (selected == type) null else type) },
-                label = type.plural,
+                checked = selected == index,
+                onClick = { onSelect(if (selected == index && index != 0) 0 else index) },
+                label = when {
+                    type != null -> type.plural
+                    allTotal != null -> "All $allTotal"
+                    else -> "All"
+                },
             )
         }
     }
