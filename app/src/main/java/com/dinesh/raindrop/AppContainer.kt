@@ -57,6 +57,7 @@ class AppContainer(context: Context) {
         cacheManager = AndroidCacheManager(context, cache),
         appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "dev",
         appearance = DataStoreAppearanceStore(context, appScope),
+        backgroundScope = appScope,
     )
 
     init {

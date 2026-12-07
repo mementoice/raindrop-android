@@ -51,6 +51,7 @@ ICONS = {
     "SignOut": ("sign-out", True),
     "Article": ("article", True),
     "Palette": ("palette", False),
+    "Cards": ("cards", False),
 }
 
 

@@ -1,12 +1,15 @@
 package com.dinesh.raindrop.ui.theme
 
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dinesh.raindrop.data.settings.AppearanceStore
 
@@ -15,7 +18,11 @@ import com.dinesh.raindrop.data.settings.AppearanceStore
  * the app is set to light or dark against the phone's own setting.
  */
 @Composable
-fun ComponentActivity.RaindropActivityTheme(store: AppearanceStore, content: @Composable () -> Unit) {
+fun ComponentActivity.RaindropActivityTheme(
+    store: AppearanceStore,
+    paintWindow: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     val appearance by store.appearance.collectAsStateWithLifecycle()
     val dark = appearance.isDark()
     LaunchedEffect(dark) {
@@ -24,7 +31,15 @@ fun ComponentActivity.RaindropActivityTheme(store: AppearanceStore, content: @Co
             navigationBarStyle = SystemBarStyle.auto(LightScrim, DarkScrim) { dark },
         )
     }
-    RaindropTheme(appearance, content)
+    RaindropTheme(appearance) {
+        if (paintWindow) {
+            // The window behind Compose follows the app's own light or dark choice too, so no
+            // edge of the phone's theme shows during a transition or before the first frame.
+            val background = MaterialTheme.colorScheme.background
+            LaunchedEffect(background) { window.setBackgroundDrawable(ColorDrawable(background.toArgb())) }
+        }
+        content()
+    }
 }
 
 // The scrims enableEdgeToEdge uses by default, for three-button navigation.

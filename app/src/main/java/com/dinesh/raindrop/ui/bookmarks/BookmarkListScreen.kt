@@ -136,6 +136,9 @@ fun BookmarkListScreen(
     val scrolled by listState.rememberScrolledPastHeader()
     val haptics = LocalHapticFeedback.current
     var sortMenu by remember { mutableStateOf(false) }
+    var cardOptions by remember { mutableStateOf(false) }
+    val appearance by deps.appearance.appearance.collectAsStateWithLifecycle()
+    val cards = appearance.cards
     val isTrash = collectionId == SystemCollection.TRASH
 
     Scaffold(
@@ -145,6 +148,9 @@ fun BookmarkListScreen(
                 scrolled = scrolled,
                 onBack = onBack,
                 actions = {
+                    IconButton(onClick = { cardOptions = true }) {
+                        Icon(Ph.Cards, contentDescription = "Card options")
+                    }
                     IconButton(onClick = { sortMenu = true }) {
                         Icon(Ph.SortAscending, contentDescription = "Sort")
                     }
@@ -230,8 +236,12 @@ fun BookmarkListScreen(
                 }
             },
         ) { raindrop ->
-            BookmarkRow(raindrop, onClick = { onOpen(raindrop.id) })
+            BookmarkRow(raindrop, onClick = { onOpen(raindrop.id) }, style = cards)
         }
+    }
+
+    if (cardOptions) {
+        CardOptionsSheet(style = cards, onChange = deps.appearance::setCards, onDismiss = { cardOptions = false })
     }
 }
 

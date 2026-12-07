@@ -6,6 +6,7 @@ import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -44,9 +45,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dinesh.raindrop.data.model.Raindrop
+import com.dinesh.raindrop.data.settings.CardSize
+import com.dinesh.raindrop.data.settings.CardStyle
 import com.dinesh.raindrop.ui.common.PagedBookmarks
 import com.dinesh.raindrop.ui.common.metaTime
 import com.dinesh.raindrop.ui.motion.sharedCover
@@ -131,70 +136,139 @@ fun BookmarkList(
     }
 }
 
-/** The list row: site and date, title, a two-line excerpt and tags, with the cover on the right. */
+/**
+ * A bookmark in a collection's list, drawn at the size and with the parts chosen in the card
+ * options: compact (one line and a small cover), comfortable (text beside a square cover) or large
+ * (a wide cover above the text).
+ */
 @Composable
 fun BookmarkRow(
     raindrop: Raindrop,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    style: CardStyle = CardStyle(),
     showDivider: Boolean = true,
 ) {
-    Column(modifier) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                MetaText(
-                    buildString {
-                        if (raindrop.important) append("★ ")
-                        append(raindrop.domain)
-                        append(" · ")
-                        append(metaTime(raindrop.created))
-                    },
-                )
-                Text(
-                    raindrop.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (raindrop.excerpt.isNotBlank()) {
-                    Text(
-                        raindrop.excerpt,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (raindrop.tags.isNotEmpty()) {
-                    FlowRow(
-                        Modifier.padding(top = 3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
-                        maxLines = 1,
-                    ) {
-                        raindrop.tags.forEach { TagPill(it) }
-                    }
-                }
+    when (style.size) {
+        CardSize.Large -> LargeCard(raindrop, onClick, style, modifier)
+        else -> Column(modifier) {
+            val compact = style.size == CardSize.Compact
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = 20.dp, vertical = if (compact) 10.dp else 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 14.dp),
+                verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
+            ) {
+                if (compact && style.cover) RowCover(raindrop, 44.dp, 10.dp, 18.sp)
+                CardText(raindrop, style, compact, Modifier.weight(1f))
+                if (!compact && style.cover) RowCover(raindrop, 78.dp, 14.dp, 30.sp)
             }
+            if (showDivider) {
+                HorizontalDivider(
+                    Modifier.padding(horizontal = 20.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowCover(raindrop: Raindrop, size: Dp, corner: Dp, letterSize: TextUnit) {
+    Cover(
+        url = raindrop.cover,
+        domain = raindrop.domain,
+        tint = CollectionTint.forCollection(raindrop.collection.id),
+        shape = RoundedCornerShape(corner),
+        letterSize = letterSize,
+        modifier = Modifier.sharedCover(raindrop.id, corner).size(size),
+    )
+}
+
+/** The wide card: the cover across the top, then the text. */
+@Composable
+private fun LargeCard(raindrop: Raindrop, onClick: () -> Unit, style: CardStyle, modifier: Modifier) {
+    Column(
+        modifier
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick),
+    ) {
+        if (style.cover) {
             Cover(
                 url = raindrop.cover,
                 domain = raindrop.domain,
                 tint = CollectionTint.forCollection(raindrop.collection.id),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.sharedCover(raindrop.id, 14.dp).size(78.dp),
+                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+                letterSize = 44.sp,
+                modifier = Modifier.sharedCover(raindrop.id, 18.dp).fillMaxWidth().aspectRatio(16f / 9f),
             )
         }
-        if (showDivider) {
-            HorizontalDivider(
-                Modifier.padding(horizontal = 20.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
+        CardText(raindrop, style, compact = false, Modifier.padding(horizontal = 16.dp, vertical = 14.dp), large = true)
+    }
+}
+
+/** The text side of a card: whichever of site and date, title, excerpt and tags are switched on. */
+@Composable
+private fun CardText(
+    raindrop: Raindrop,
+    style: CardStyle,
+    compact: Boolean,
+    modifier: Modifier,
+    large: Boolean = false,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp)) {
+        if (style.meta) {
+            MetaText(
+                buildString {
+                    if (raindrop.important) append("★ ")
+                    append(raindrop.domain)
+                    append(" · ")
+                    append(metaTime(raindrop.created))
+                },
             )
+        }
+        // With the title switched off, the link's own address still says what the bookmark is
+        // when nothing else would.
+        val title = when {
+            style.title -> raindrop.title
+            !style.meta && !style.excerpt && !style.cover -> raindrop.domain
+            else -> null
+        }
+        if (title != null) {
+            Text(
+                title,
+                style = when {
+                    compact -> MaterialTheme.typography.titleSmall
+                    large -> MaterialTheme.typography.titleLarge
+                    else -> MaterialTheme.typography.titleMedium
+                },
+                maxLines = if (compact) 1 else if (large) 3 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (style.excerpt && raindrop.excerpt.isNotBlank()) {
+            Text(
+                raindrop.excerpt,
+                style = if (large) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (compact) 1 else if (large) 3 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (style.tags && raindrop.tags.isNotEmpty()) {
+            FlowRow(
+                Modifier.padding(top = if (compact) 1.dp else 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+                maxLines = 1,
+            ) {
+                raindrop.tags.forEach { TagPill(it) }
+            }
         }
     }
 }

@@ -75,7 +75,11 @@ private inline fun <reified T : Any> NavGraphBuilder.screen(
     noinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry ->
-        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) { content(entry) }
+        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
+            // Every screen sits on the theme's own background, so one that draws none of its own
+            // (Search) follows the app's light or dark choice rather than the window behind it.
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content(entry) }
+        }
     }
 }
 
@@ -127,6 +131,10 @@ fun RaindropNavHost(
                     exitTransition = motion.exit,
                     popEnterTransition = motion.popEnter,
                     popExitTransition = motion.popExit,
+                    // A back gesture scrubs the same slide as tapping back, rather than the
+                    // library's default, which shrinks the screen toward the middle.
+                    predictivePopEnterTransition = motion.predictivePopEnter,
+                    predictivePopExitTransition = motion.predictivePopExit,
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     screen<SignInRoute> {

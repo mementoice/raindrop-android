@@ -5,8 +5,10 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -83,7 +85,35 @@ class ScreenMotion(private val isTab: (NavBackStackEntry) -> Boolean) {
             slideOutHorizontally(slide(IntOffset.VisibilityThreshold)) { farOffset(it) } + fadeOut(fade())
         }
     }
+
+    val predictivePopEnter: GestureTransitions<EnterTransition> = {
+        if (betweenTabs()) {
+            fadeIn(gesture())
+        } else {
+            slideInHorizontally(gesture()) { -nearOffset(it) }
+        }
+    }
+
+    val predictivePopExit: GestureTransitions<ExitTransition> = {
+        if (betweenTabs()) {
+            fadeOut(gesture())
+        } else {
+            slideOutHorizontally(gesture()) { farOffset(it) } + fadeOut(gesture())
+        }
+    }
 }
+
+/**
+ * The back gesture's versions of [ScreenMotion.popEnter] and [ScreenMotion.popExit]. The gesture
+ * seeks through these as the finger moves, so they run on time, not springs: progress maps
+ * straight onto the motion, and once the finger lifts the rest plays out at once instead of
+ * waiting for a spring to settle.
+ */
+private const val GestureMillis = 300
+
+private fun <T> gesture() = tween<T>(GestureMillis, easing = LinearEasing)
+
+typealias GestureTransitions<T> = AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> T
 
 /** The SharedTransitionLayout around the NavHost, when there is one. */
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }

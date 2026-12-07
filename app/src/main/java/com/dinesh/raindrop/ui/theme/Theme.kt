@@ -365,7 +365,8 @@ fun RaindropTheme(
 ) {
     val darkTheme = appearance.isDark()
     val context = LocalContext.current
-    val colors = remember(appearance, darkTheme) {
+    // Keyed on the parts that change colours, so changing the card options rebuilds nothing.
+    val colors = remember(appearance.palette, appearance.pureBlack, darkTheme) {
         val base = if (appearance.palette == Palette.Wallpaper && wallpaperColoursAvailable) {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {

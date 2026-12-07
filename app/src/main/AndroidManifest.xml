@@ -31,7 +31,7 @@
             </intent-filter>
         </activity>
 
-        <!-- "Share" from any app: a small sheet over the other app, so saving a link doesn't leave it. -->
+        <!-- "Share" from any app: saves the link straight to Unsorted and closes, so the other app stays in front. -->
         <activity
             android:name=".share.ShareActivity"
             android:exported="true"

@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -437,11 +438,12 @@ private fun CollectionRow(
 ) {
     val caretTurn by animateFloatAsState(if (expanded) 90f else 0f, label = "caret")
     val guide = MaterialTheme.colorScheme.outlineVariant
+    val topLevel = node.depth == 0
     Row(
         modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .heightIn(min = 52.dp)
+            .heightIn(min = if (topLevel) 60.dp else 52.dp)
             .padding(start = 8.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -463,10 +465,15 @@ private fun CollectionRow(
                 }
             }
         }
-        CollectionIcon(node.collection, open = node.hasChildren && expanded, size = if (node.depth == 0) 30.dp else 26.dp)
+        CollectionIcon(node.collection, open = node.hasChildren && expanded, size = if (topLevel) 34.dp else 26.dp)
         Text(
             node.collection.title,
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp),
+            // Top-level folders read as headings; nested ones stay compact under them.
+            style = if (topLevel) {
+                MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            } else {
+                MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp)
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp),

@@ -120,6 +120,18 @@ if MODE == "api-empty":
     print(f"::notice title=Smoke test ({LABEL})::Release build ran through {step_no} steps without crashing")
     sys.exit(0)
 
+# The card options sheet, and the list redrawn with large cards.
+options = find(text="Card options", timeout=5)
+if options is not None:
+    tap(options)
+    step("card-options")
+    large = find(text="Large", timeout=5)
+    if large is not None:
+        tap(large)
+        step("card-size-large")
+    adb("shell", "input", "keyevent", "4")
+    step("large-cards")
+
 size = re.findall(r"\d+", adb("shell", "wm", "size"))
 w, h = int(size[-2]), int(size[-1])
 adb("shell", "input", "swipe", str(w // 2), str(h * 3 // 4), str(w // 2), str(h // 4), "200")
@@ -161,5 +173,29 @@ step("relaunch-signed-in")
 if find(text="All bookmarks", timeout=15) is None:
     print("::error title=Smoke test::Collections didn't show after a relaunch")
     sys.exit(1)
+
+if MODE == "api":
+    # Sharing a link from another app saves it to Unsorted with no questions asked: the stand-in
+    # server should see the new bookmark arrive without anything being tapped.
+    log = os.path.join("smoke", "api-requests.txt")
+
+    def creates():
+        try:
+            with open(log) as f:
+                return sum(1 for line in f if line.startswith("POST /rest/v1/raindrop"))
+        except OSError:
+            return 0
+
+    before = creates()
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "text/plain",
+        "--es", "android.intent.extra.TEXT", "https://example.com/shared-from-smoke-test",
+        "-n", f"{PKG}/com.dinesh.raindrop.share.ShareActivity")
+    end = time.time() + 15
+    while creates() <= before and time.time() < end:
+        time.sleep(1)
+    step("share-to-unsorted")
+    if creates() <= before:
+        print("::error title=Smoke test::A shared link wasn't saved without asking")
+        sys.exit(1)
 
 print(f"::notice title=Smoke test ({LABEL})::Release build ran through {step_no} steps without crashing")
