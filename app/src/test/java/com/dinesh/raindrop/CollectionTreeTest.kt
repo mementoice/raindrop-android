@@ -1,7 +1,9 @@
 package com.dinesh.raindrop
 
 import com.dinesh.raindrop.data.model.Collection
+import com.dinesh.raindrop.data.model.CollectionGroup
 import com.dinesh.raindrop.data.model.Ref
+import com.dinesh.raindrop.ui.components.toSections
 import com.dinesh.raindrop.ui.components.toTree
 import com.dinesh.raindrop.ui.components.visible
 import org.junit.Assert.assertEquals
@@ -44,5 +46,27 @@ class CollectionTreeTest {
         )
         val tree = odd.toTree()
         assertEquals(listOf(1L, 2L, 3L, 4L), tree.map { it.collection.id }.sorted())
+    }
+
+    @Test fun `groups order top-level collections like the web sidebar`() {
+        val groups = listOf(
+            CollectionGroup(title = "Later", sort = 1, collections = listOf(5)),
+            CollectionGroup(title = "First", sort = 0, collections = listOf(1, 999)),
+        )
+        val sections = collections.toSections(groups)
+        assertEquals(listOf("First", "Later", "Other collections"), sections.map { it.title })
+        assertEquals(listOf(1L, 2L, 4L, 3L), sections[0].nodes.map { it.collection.id })
+        assertEquals(listOf(5L), sections[1].nodes.map { it.collection.id })
+        assertEquals(listOf(6L), sections[2].nodes.map { it.collection.id })
+        // Each collection once, across every section.
+        val ids = sections.flatMap { s -> s.nodes.map { it.collection.id } }
+        assertEquals(ids.distinct(), ids)
+    }
+
+    @Test fun `without groups everything is one section`() {
+        val sections = collections.toSections(emptyList())
+        assertEquals(listOf("My collections"), sections.map { it.title })
+        assertEquals(6, sections.single().nodes.size)
+        assertEquals(emptyList<Any>(), emptyList<Collection>().toSections(emptyList()))
     }
 }

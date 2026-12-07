@@ -120,6 +120,7 @@ class ApiRaindropRepository(
     }
 
     override suspend fun cachedCollections(): List<Collection>? = cache.collections()
+    override suspend fun cachedUser(): User? = cache.user()
     override suspend fun cachedSystemCounts(): SystemCounts? = cache.counts()
     override suspend fun cachedRaindrops(query: RaindropQuery, page: Int, perPage: Int): RaindropPage? =
         cache.page(query, page, perPage)?.also { p -> p.items.forEach { served[it.id] = it } }

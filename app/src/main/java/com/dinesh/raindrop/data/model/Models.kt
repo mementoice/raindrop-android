@@ -82,6 +82,19 @@ data class User(
     val fullName: String = "",
     val email: String,
     val pro: Boolean = false,
+    /** How the web app's sidebar groups the top-level collections, in order. */
+    val groups: List<CollectionGroup> = emptyList(),
+)
+
+/** A titled group of top-level collections, as in the Raindrop web app's sidebar. */
+@Serializable
+data class CollectionGroup(
+    val title: String = "",
+    /** Collapsed in the sidebar. */
+    val hidden: Boolean = false,
+    val sort: Int = 0,
+    /** Top-level collection ids, in the order the web app shows them. */
+    val collections: List<Long> = emptyList(),
 )
 
 /** Collection ids the API reserves for built-in views. */

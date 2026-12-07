@@ -2,6 +2,7 @@ package com.dinesh.raindrop.data.sample
 
 import com.dinesh.raindrop.data.model.BookmarkType
 import com.dinesh.raindrop.data.model.Collection
+import com.dinesh.raindrop.data.model.CollectionGroup
 import com.dinesh.raindrop.data.model.Highlight
 import com.dinesh.raindrop.data.model.Raindrop
 import com.dinesh.raindrop.data.model.Ref
@@ -13,7 +14,16 @@ import java.time.temporal.ChronoUnit
 /** Made-up content for building the UI before the API is wired in. */
 internal object SampleData {
 
-    val user = User(id = 1, fullName = "Sample User", email = "sample@example.com", pro = true)
+    val user = User(
+        id = 1,
+        fullName = "Sample User",
+        email = "sample@example.com",
+        pro = true,
+        groups = listOf(
+            CollectionGroup(title = "Work", sort = 0, collections = listOf(WORK, DESIGN)),
+            CollectionGroup(title = "Personal", sort = 1, collections = listOf(READING, RECIPES)),
+        ),
+    )
 
     const val WORK = 101L
     const val FRAPPE = 102L

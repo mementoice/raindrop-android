@@ -58,6 +58,7 @@ class ApiFixturesTest {
     @Test
     fun decodesEveryRealShapedAnswer() = runBlocking {
         assertEquals("reader@example.com", api.user().email)
+        assertEquals(listOf(101L, 102L, 103L), api.user().groups.single().collections)
 
         val collections = api.rootCollections() + api.childCollections()
         assertEquals(7, collections.size)

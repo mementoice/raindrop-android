@@ -21,23 +21,27 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 
 /*
- * Material 3 Expressive motion for moving between screens: springs instead of fixed durations,
- * so a transition that starts mid-gesture keeps its momentum and settles naturally. Shared axis X
- * for going deeper and coming back, fade through for switching tabs, and a shared element that
- * carries a bookmark's cover from its row into the detail screen.
+ * Moving between screens. Going deeper, the new screen slides in a short way from the right and
+ * fades in on top of the old one, which drifts left without fading. Going back is the mirror: the
+ * screen you leave slides right and fades out on top, while the one underneath drifts back into
+ * place fully drawn. Only one screen is ever see-through, so nothing flickers through a half-faded
+ * gap, and a back gesture can scrub the same motion with a finger.
  *
- * The NavHost's transition lambdas aren't composable, so the springs repeat the Expressive
- * scheme's values: spatial (0.8 damping, 380 stiffness; a small, lively overshoot) for movement,
- * effects (no bounce) for fades and scale.
+ * Screen motion uses critically damped springs (no overshoot): a whole screen that bounces reads
+ * as a stutter. Small things keep the Expressive scheme's lively springs. Tabs fade through.
+ *
+ * The NavHost's transition lambdas aren't composable, so the values are spelled out here.
  */
 
-private fun <T> spatial(visibilityThreshold: T? = null) =
-    spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = visibilityThreshold)
+private fun <T> slide(visibilityThreshold: T? = null) =
+    spring(dampingRatio = 1f, stiffness = 600f, visibilityThreshold = visibilityThreshold)
 
-private fun <T> effects() = spring<T>(dampingRatio = 1f, stiffness = 1600f)
-private fun <T> fastEffects() = spring<T>(dampingRatio = 1f, stiffness = 3800f)
+private fun <T> fade() = spring<T>(dampingRatio = 1f, stiffness = 1200f)
+private fun <T> quickFade() = spring<T>(dampingRatio = 1f, stiffness = 3000f)
 
-private fun axisOffset(width: Int) = width / 10
+/** How far a screen travels: a hint of direction, not a full push. */
+private fun nearOffset(width: Int) = width / 8
+private fun farOffset(width: Int) = width / 4
 
 typealias Transitions<T> = AnimatedContentTransitionScope<NavBackStackEntry>.() -> T
 
@@ -48,26 +52,36 @@ class ScreenMotion(private val isTab: (NavBackStackEntry) -> Boolean) {
 
     val enter: Transitions<EnterTransition> = {
         if (betweenTabs()) {
-            fadeIn(effects()) + scaleIn(spatial(), initialScale = 0.94f)
+            fadeIn(fade()) + scaleIn(fade(), initialScale = 0.97f)
         } else {
-            slideInHorizontally(spatial(IntOffset.VisibilityThreshold)) { axisOffset(it) } + fadeIn(effects())
+            slideInHorizontally(slide(IntOffset.VisibilityThreshold)) { farOffset(it) } + fadeIn(fade())
         }
     }
 
     val exit: Transitions<ExitTransition> = {
         if (betweenTabs()) {
-            fadeOut(fastEffects())
+            fadeOut(quickFade())
         } else {
-            slideOutHorizontally(spatial(IntOffset.VisibilityThreshold)) { -axisOffset(it) } + fadeOut(fastEffects())
+            // Stays opaque under the incoming screen, which fades in over it.
+            slideOutHorizontally(slide(IntOffset.VisibilityThreshold)) { -nearOffset(it) }
         }
     }
 
     val popEnter: Transitions<EnterTransition> = {
-        slideInHorizontally(spatial(IntOffset.VisibilityThreshold)) { -axisOffset(it) } + fadeIn(effects())
+        if (betweenTabs()) {
+            fadeIn(fade())
+        } else {
+            // Already fully drawn underneath; it only drifts back into place.
+            slideInHorizontally(slide(IntOffset.VisibilityThreshold)) { -nearOffset(it) }
+        }
     }
 
     val popExit: Transitions<ExitTransition> = {
-        slideOutHorizontally(spatial(IntOffset.VisibilityThreshold)) { axisOffset(it) } + fadeOut(fastEffects())
+        if (betweenTabs()) {
+            fadeOut(quickFade())
+        } else {
+            slideOutHorizontally(slide(IntOffset.VisibilityThreshold)) { farOffset(it) } + fadeOut(fade())
+        }
     }
 }
 

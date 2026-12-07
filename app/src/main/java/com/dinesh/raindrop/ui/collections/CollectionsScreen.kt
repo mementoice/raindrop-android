@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,7 +44,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.data.RaindropRepository
 import com.dinesh.raindrop.data.model.Collection
+import com.dinesh.raindrop.data.model.CollectionGroup
 import com.dinesh.raindrop.data.model.Raindrop
 import com.dinesh.raindrop.data.model.RaindropQuery
 import com.dinesh.raindrop.data.model.SystemCollection
@@ -64,7 +69,8 @@ import com.dinesh.raindrop.ui.components.RefreshBox
 import com.dinesh.raindrop.ui.components.MetaText
 import com.dinesh.raindrop.ui.components.ScreenTopBar
 import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
-import com.dinesh.raindrop.ui.components.toTree
+import com.dinesh.raindrop.ui.components.CollectionSection
+import com.dinesh.raindrop.ui.components.toSections
 import com.dinesh.raindrop.ui.components.visible
 import com.dinesh.raindrop.ui.navigation.LocalFloatingBarClearance
 import com.dinesh.raindrop.ui.theme.CollectionTint
@@ -82,8 +88,11 @@ import kotlinx.coroutines.launch
 
 @Immutable
 data class CollectionsState(
-    val tree: List<CollectionNode> = emptyList(),
+    /** The web app's sidebar groups, each a tree of collections. */
+    val sections: List<CollectionSection> = emptyList(),
     val expanded: Set<Long> = emptySet(),
+    /** Groups folded away by tapping their title, by position. */
+    val collapsedSections: Set<Int> = emptySet(),
     val counts: SystemCounts? = null,
     val syncedAt: Instant? = null,
     val refreshing: Boolean = false,
@@ -91,8 +100,6 @@ data class CollectionsState(
     val recent: List<Raindrop> = emptyList(),
 ) {
     val loaded: Boolean get() = counts != null
-    val visibleTree: List<CollectionNode> get() = tree.visible(expanded)
-    val topLevelCount: Int get() = tree.count { it.depth == 0 }
 }
 
 private const val RECENT = 10
@@ -101,10 +108,13 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
     private val _state = MutableStateFlow(CollectionsState())
     val state: StateFlow<CollectionsState> = _state.asStateFlow()
     private var expandedFromServer = false
+    private var collapsedFromServer = false
+    private var groups: List<CollectionGroup> = emptyList()
 
     init {
         viewModelScope.launch {
             // The offline copy first, so the screen opens full; the network answer replaces it.
+            repository.cachedUser()?.let { if (groups.isEmpty()) groups = it.groups }
             val collections = repository.cachedCollections()
             val counts = repository.cachedSystemCounts()
             if (collections != null && counts != null && !_state.value.loaded) show(collections, counts, syncedAt = null)
@@ -122,6 +132,17 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
                 val (collections, counts) = coroutineScope {
                     val c = async { repository.collections() }
                     val n = async { repository.systemCounts() }
+                    // The sidebar groups come with the account; without them the tree is one group.
+                    val g = async {
+                        try {
+                            repository.currentUser().groups
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            groups
+                        }
+                    }
+                    groups = g.await()
                     c.await() to n.await()
                 }
                 show(collections, counts, syncedAt = Instant.now())
@@ -145,14 +166,17 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
     }
 
     private fun show(collections: List<Collection>, counts: SystemCounts, syncedAt: Instant?) {
-        val tree = collections.toTree()
+        val sections = collections.toSections(groups)
         _state.update { s ->
             // Start from Raindrop's own expanded flags, then keep whatever the user toggles here.
             val expanded = if (expandedFromServer) s.expanded
             else collections.filter { it.expanded }.map { it.id }.toSet()
             expandedFromServer = true
+            val collapsed = if (collapsedFromServer || groups.isEmpty()) s.collapsedSections
+            else sections.indices.filter { sections[it].hiddenOnWeb }.toSet().also { collapsedFromServer = true }
             s.copy(
-                tree = tree,
+                sections = sections,
+                collapsedSections = collapsed,
                 counts = counts,
                 expanded = expanded,
                 syncedAt = syncedAt ?: s.syncedAt,
@@ -163,6 +187,10 @@ class CollectionsViewModel(private val repository: RaindropRepository) : ViewMod
 
     fun toggle(id: Long) = _state.update {
         it.copy(expanded = if (id in it.expanded) it.expanded - id else it.expanded + id)
+    }
+
+    fun toggleSection(index: Int) = _state.update {
+        it.copy(collapsedSections = if (index in it.collapsedSections) it.collapsedSections - index else it.collapsedSections + index)
     }
 }
 
@@ -265,30 +293,50 @@ fun CollectionsScreen(
                         RecentCarousel(state.recent, onOpen = onOpenBookmark)
                     }
                 }
-                item(key = "section", contentType = "section") {
-                    MetaText(
-                        "My collections · ${state.topLevelCount}",
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 6.dp),
-                    )
-                }
-                items(
-                    state.visibleTree,
-                    key = { it.collection.id },
-                    contentType = { "collection" },
-                ) { node ->
-                    val expanded = node.collection.id in state.expanded
-                    CollectionRow(
-                        node = node,
-                        expanded = expanded,
-                        onToggle = {
-                            haptics.performHapticFeedback(
-                                if (expanded) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                state.sections.forEachIndexed { index, section ->
+                    val open = index !in state.collapsedSections
+                    item(key = "section-$index", contentType = "section") {
+                        SectionHeader(
+                            title = section.title,
+                            count = section.topLevelCount,
+                            open = open,
+                            onToggle = {
+                                haptics.performHapticFeedback(
+                                    if (open) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                                )
+                                vm.toggleSection(index)
+                            },
+                        )
+                    }
+                    if (open) {
+                        items(
+                            section.nodes.visible(state.expanded),
+                            key = { it.collection.id },
+                            contentType = { "collection" },
+                        ) { node ->
+                            val expanded = node.collection.id in state.expanded
+                            CollectionRow(
+                                node = node,
+                                expanded = expanded,
+                                onToggle = {
+                                    haptics.performHapticFeedback(
+                                        if (expanded) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                                    )
+                                    vm.toggle(node.collection.id)
+                                },
+                                onClick = { onOpenCollection(node.collection.id, node.collection.title) },
+                                modifier = Modifier.animateItem(),
                             )
-                            vm.toggle(node.collection.id)
-                        },
-                        onClick = { onOpenCollection(node.collection.id, node.collection.title) },
-                        modifier = Modifier.animateItem(),
-                    )
+                        }
+                    }
+                }
+                if (state.sections.isEmpty()) {
+                    item(key = "no-collections", contentType = "status") {
+                        MetaText(
+                            "No collections yet",
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 6.dp),
+                        )
+                    }
                 }
                 item(key = "trash", contentType = "collection") {
                     TrashRow(counts.trash) { onOpenCollection(SystemCollection.TRASH, "Trash") }
@@ -353,6 +401,32 @@ private fun SystemTile(
     }
 }
 
+/** A group's title, like the web sidebar's: tap it to fold the group away. */
+@Composable
+private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: () -> Unit) {
+    val turn by animateFloatAsState(if (open) 90f else 0f, label = "section-caret")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        MetaText("${title.uppercase()} · $count")
+        Icon(
+            Ph.CaretRight,
+            contentDescription = if (open) "Fold $title" else "Unfold $title",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(12.dp).rotate(turn),
+        )
+    }
+}
+
+/**
+ * One collection in the tree, laid out like the web app's sidebar: a guide line for each level
+ * above it, then the expand caret, the collection's own icon, its title and its count.
+ */
 @Composable
 private fun CollectionRow(
     node: CollectionNode,
@@ -361,42 +435,80 @@ private fun CollectionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val chevronTurn by animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
+    val caretTurn by animateFloatAsState(if (expanded) 90f else 0f, label = "caret")
+    val guide = MaterialTheme.colorScheme.outlineVariant
     Row(
         modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .heightIn(min = 56.dp)
-            .padding(start = 20.dp + (node.depth * 20).dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
+            .heightIn(min = 52.dp)
+            .padding(start = 8.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CollectionTile(CollectionTint.forCollection(node.collection.id), size = if (node.depth == 0) 38.dp else 32.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                node.collection.title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            node.collection.lastUpdate?.let { MetaText("Updated ${metaTime(it)}") }
+        // One indent per level, each with a hairline that ties children to their parent.
+        repeat(node.depth) {
+            Box(Modifier.width(IndentStep).height(52.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(1.dp).fillMaxHeight().background(guide))
+            }
         }
+        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+            if (node.hasChildren) {
+                IconButton(onClick = onToggle, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Ph.CaretRight,
+                        contentDescription = if (expanded) "Collapse ${node.collection.title}" else "Expand ${node.collection.title}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp).rotate(caretTurn),
+                    )
+                }
+            }
+        }
+        CollectionIcon(node.collection, open = node.hasChildren && expanded, size = if (node.depth == 0) 30.dp else 26.dp)
+        Text(
+            node.collection.title,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp),
+        )
         Text(
             node.collection.count.toString(),
             style = CountStyle,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (node.hasChildren) {
-            IconButton(onClick = onToggle) {
-                Icon(
-                    Ph.CaretRight,
-                    contentDescription = if (expanded) "Collapse" else "Expand",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.rotate(chevronTurn),
-                )
-            }
-        } else {
-            Spacer(Modifier.width(48.dp))
+    }
+}
+
+private val IndentStep = 18.dp
+
+/**
+ * The collection's own icon, as set on the web (its cover), or a folder in the collection's tint
+ * when it has none.
+ */
+@Composable
+private fun CollectionIcon(collection: Collection, open: Boolean, size: Dp) {
+    val tint = CollectionTint.forCollection(collection.id)
+    val url = collection.cover.firstOrNull { it.isNotBlank() }
+    Box(
+        Modifier
+            .size(size)
+            .clip(MaterialTheme.shapes.small)
+            .background(tint.container),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            if (open) Ph.FolderOpenFill else Ph.FolderSimpleFill,
+            contentDescription = null,
+            tint = tint.content,
+            modifier = Modifier.size(size * 0.58f),
+        )
+        if (url != null) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.matchParentSize().padding(size * 0.12f),
+            )
         }
     }
 }

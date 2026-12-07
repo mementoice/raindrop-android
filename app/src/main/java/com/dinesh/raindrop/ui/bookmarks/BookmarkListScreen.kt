@@ -3,7 +3,15 @@
 package com.dinesh.raindrop.ui.bookmarks
 
 import com.dinesh.raindrop.ui.icons.Ph
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import com.dinesh.raindrop.data.model.Collection
+import com.dinesh.raindrop.ui.theme.CollectionTint
+import com.dinesh.raindrop.ui.theme.CountStyle
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -69,8 +77,27 @@ class BookmarkListViewModel(
     )
     val query: StateFlow<RaindropQuery> = _query.asStateFlow()
 
+    /** The collections nested directly inside this one, as on the web app. */
+    private val _children = MutableStateFlow<List<Collection>>(emptyList())
+    val children: StateFlow<List<Collection>> = _children.asStateFlow()
+
     init {
         pager.load(_query.value)
+        if (collectionId > 0) {
+            viewModelScope.launch {
+                fun pick(all: List<Collection>) = all
+                    .filter { it.parent?.id == collectionId && it.id != collectionId }
+                    .distinctBy { it.id }
+                    .sortedWith(compareBy<Collection> { it.sort }.thenBy { it.title.lowercase() })
+                repository.cachedCollections()?.let { _children.value = pick(it) }
+                try {
+                    _children.value = pick(repository.collections())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+        }
         viewModelScope.launch { repository.changes.drop(1).collect { pager.refresh() } }
     }
 
@@ -98,11 +125,13 @@ fun BookmarkListScreen(
     onBack: () -> Unit,
     onOpen: (Long) -> Unit,
     onAdd: (collectionId: Long) -> Unit,
+    onOpenCollection: (id: Long, title: String) -> Unit = { _, _ -> },
 ) {
     val deps = LocalAppDependencies.current
     val vm = viewModel(key = "list-$collectionId-$tag") { BookmarkListViewModel(deps.repository, collectionId, tag) }
     val state by vm.bookmarks.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
+    val children by vm.children.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val scrolled by listState.rememberScrolledPastHeader()
     val haptics = LocalHapticFeedback.current
@@ -173,6 +202,11 @@ fun BookmarkListScreen(
                         MetaText(if (state.loaded) "${state.total} links" else " ")
                     }
                 }
+                if (children.isNotEmpty()) {
+                    item(key = "children", contentType = "children") {
+                        NestedCollections(children, onOpen = onOpenCollection)
+                    }
+                }
                 item(key = "types", contentType = "chips") {
                     TypeChips(
                         selected = query.type,
@@ -197,6 +231,35 @@ fun BookmarkListScreen(
             },
         ) { raindrop ->
             BookmarkRow(raindrop, onClick = { onOpen(raindrop.id) })
+        }
+    }
+}
+
+/** The collections inside this one, as a row of folders above its bookmarks, like the web app. */
+@Composable
+private fun NestedCollections(children: List<Collection>, onOpen: (Long, String) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(children, key = { it.id }) { child ->
+            val tint = CollectionTint.forCollection(child.id)
+            Surface(
+                onClick = { onOpen(child.id, child.title) },
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(
+                    Modifier.padding(start = 10.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Ph.FolderSimpleFill, contentDescription = null, tint = tint.content, modifier = Modifier.size(18.dp))
+                    Text(child.title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(child.count.toString(), style = CountStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }

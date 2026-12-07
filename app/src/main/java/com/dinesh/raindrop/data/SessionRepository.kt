@@ -50,6 +50,7 @@ class SessionRepository(
     override suspend fun delete(id: Long) = current.delete(id)
     override suspend fun tags(): List<Tag> = current.tags()
     override suspend fun cachedCollections(): List<Collection>? = current.cachedCollections()
+    override suspend fun cachedUser(): User? = current.cachedUser()
     override suspend fun cachedSystemCounts(): SystemCounts? = current.cachedSystemCounts()
     override suspend fun cachedRaindrops(query: RaindropQuery, page: Int, perPage: Int): RaindropPage? =
         current.cachedRaindrops(query, page, perPage)

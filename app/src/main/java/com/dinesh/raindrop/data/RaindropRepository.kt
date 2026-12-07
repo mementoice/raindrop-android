@@ -55,6 +55,8 @@ interface RaindropRepository {
 
     suspend fun cachedCollections(): List<Collection>? = null
 
+    suspend fun cachedUser(): User? = null
+
     suspend fun cachedSystemCounts(): SystemCounts? = null
 
     suspend fun cachedRaindrops(query: RaindropQuery, page: Int, perPage: Int = RaindropPage.PAGE_SIZE): RaindropPage? = null

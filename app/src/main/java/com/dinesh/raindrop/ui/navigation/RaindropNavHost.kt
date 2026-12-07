@@ -2,6 +2,8 @@ package com.dinesh.raindrop.ui.navigation
 
 import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -167,6 +169,7 @@ fun RaindropNavHost(
                                 onBack = { navController.popBackStack() },
                                 onOpen = { navController.navigate(BookmarkDetailRoute(it)) },
                                 onAdd = { addInto = it },
+                                onOpenCollection = { id, title -> navController.navigate(BookmarksRoute(id, title)) },
                             )
                         }
                         screen<BookmarkDetailRoute> { entry ->
@@ -183,7 +186,8 @@ fun RaindropNavHost(
             }
         }
 
-        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+        // No bounce: the bar comes back in step with the screen sliding back underneath it.
+        val spatial = spring(dampingRatio = 1f, stiffness = 600f, visibilityThreshold = IntOffset.VisibilityThreshold)
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
         AnimatedVisibility(
             visible = showBottomBar,
