@@ -2,6 +2,7 @@
 
 package com.dinesh.raindrop.ui.tags
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -126,7 +124,7 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
                             value = filter,
                             onValueChange = { filter = it },
                             placeholder = { Text("Filter tags") },
-                            leadingIcon = { Icon(Icons.Outlined.FilterList, contentDescription = null) },
+                            leadingIcon = { Icon(Ph.FunnelSimple, contentDescription = null) },
                             singleLine = true,
                             shape = CircleShape,
                             modifier = Modifier.fillMaxWidth(),
@@ -143,7 +141,7 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
                     shown.isEmpty() -> item(key = "empty", contentType = "status") {
                         EmptyState(
                             if (state.tags.isEmpty()) "No tags yet" else "No tag matches \"$filter\"",
-                            icon = Icons.AutoMirrored.Outlined.Label,
+                            icon = Ph.Tag,
                         )
                     }
                 }

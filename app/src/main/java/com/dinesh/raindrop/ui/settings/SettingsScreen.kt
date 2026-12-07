@@ -2,7 +2,31 @@
 
 package com.dinesh.raindrop.ui.settings
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import com.dinesh.raindrop.data.settings.DarkMode
+import com.dinesh.raindrop.data.settings.Palette
+import com.dinesh.raindrop.ui.theme.isDark
+import com.dinesh.raindrop.ui.theme.swatch
+import com.dinesh.raindrop.ui.theme.wallpaperColoursAvailable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -10,12 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Cached
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -101,7 +119,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 title = { Text("Settings") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                        Icon(Ph.ArrowLeft, contentDescription = "Back")
                     }
                 },
             )
@@ -134,13 +152,16 @@ fun SettingsScreen(onBack: () -> Unit) {
             )
             HorizontalDivider()
 
+            AppearanceSection()
+            HorizontalDivider()
+
             SectionLabel("Storage")
             ListItem(
                 headlineContent = { Text("Offline copy and images") },
                 supportingContent = {
                     Text(state.cacheBytes?.let { formatBytes(it) } ?: "Checking…")
                 },
-                leadingContent = { Icon(Icons.Outlined.Cached, contentDescription = null) },
+                leadingContent = { Icon(Ph.ArrowsClockwise, contentDescription = null) },
                 trailingContent = {
                     TextButton(onClick = vm::clearCache, enabled = !state.clearing && (state.cacheBytes ?: 0) > 0) {
                         Text(if (state.clearing) "Clearing…" else "Clear")
@@ -152,7 +173,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 supportingContent = {
                     Text(if (deps.usingSampleData) "Sample data (demo mode)" else "Your Raindrop account")
                 },
-                leadingContent = { Icon(Icons.Outlined.Storage, contentDescription = null) },
+                leadingContent = { Icon(Ph.Database, contentDescription = null) },
             )
             HorizontalDivider()
 
@@ -160,14 +181,14 @@ fun SettingsScreen(onBack: () -> Unit) {
             ListItem(
                 headlineContent = { Text("Version") },
                 supportingContent = { Text(deps.appVersion) },
-                leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                leadingContent = { Icon(Ph.Info, contentDescription = null) },
             )
             HorizontalDivider()
 
             ListItem(
                 headlineContent = { Text("Sign out", color = MaterialTheme.colorScheme.error) },
                 leadingContent = {
-                    Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    Icon(Ph.SignOut, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 },
                 modifier = Modifier.clickable { confirmSignOut = true },
             )
@@ -196,3 +217,96 @@ private fun SectionLabel(text: String) {
         modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp),
     )
 }
+
+/** Colour palette, light or dark, and pure black. Changes show at once, everywhere. */
+@Composable
+private fun AppearanceSection() {
+    val store = LocalAppDependencies.current.appearance
+    val appearance by store.appearance.collectAsStateWithLifecycle()
+    val dark = appearance.isDark()
+    val context = LocalContext.current
+
+    SectionLabel("Appearance")
+    ListItem(
+        headlineContent = { Text("Colours") },
+        supportingContent = { Text(appearance.palette.label) },
+        leadingContent = { Icon(Ph.Palette, contentDescription = null) },
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Palette.entries
+            .filter { it != Palette.Wallpaper || wallpaperColoursAvailable }
+            .forEach { palette ->
+                val colour = palette.swatch(dark) ?: if (wallpaperColoursAvailable) {
+                    (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary
+                } else {
+                    Color.Gray
+                }
+                val selected = palette == appearance.palette
+                Column(
+                    Modifier
+                        .width(60.dp)
+                        .selectable(selected = selected, role = Role.RadioButton) { store.setPalette(palette) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .then(
+                                if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                else Modifier,
+                            )
+                            .padding(5.dp)
+                            .clip(CircleShape)
+                            .background(colour),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (selected) {
+                            Icon(
+                                Ph.CheckFill,
+                                contentDescription = null,
+                                tint = if (colour.luminance() > 0.5f) Color.Black else Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        palette.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+    }
+
+    SingleChoiceSegmentedButtonRow(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+    ) {
+        DarkMode.entries.forEachIndexed { index, mode ->
+            SegmentedButton(
+                selected = appearance.mode == mode,
+                onClick = { store.setMode(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index, DarkMode.entries.size),
+            ) { Text(mode.label) }
+        }
+    }
+
+    ListItem(
+        headlineContent = { Text("Pure black") },
+        supportingContent = { Text("A true black background in dark mode") },
+        trailingContent = {
+            Switch(checked = appearance.pureBlack, onCheckedChange = store::setPureBlack)
+        },
+        modifier = Modifier.clickable { store.setPureBlack(!appearance.pureBlack) },
+    )
+}
+

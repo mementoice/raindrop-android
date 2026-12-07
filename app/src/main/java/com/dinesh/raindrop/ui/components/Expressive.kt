@@ -1,12 +1,11 @@
 package com.dinesh.raindrop.ui.components
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -77,7 +76,7 @@ fun FilterToggle(
         modifier = modifier,
     ) {
         if (checked && trailingIcon == null) {
-            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Ph.Check, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
         Text(label, maxLines = 1)

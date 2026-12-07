@@ -2,6 +2,7 @@
 
 package com.dinesh.raindrop.ui.components
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,8 +24,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +70,7 @@ fun BookmarkList(
     contentPadding: PaddingValues = PaddingValues(),
     header: LazyListScope.() -> Unit = {},
     empty: @Composable () -> Unit = {
-        EmptyState("No bookmarks here yet", icon = Icons.Outlined.BookmarkBorder)
+        EmptyState("No bookmarks here yet", icon = Ph.BookmarkSimple)
     },
     row: @Composable (Raindrop) -> Unit,
 ) {

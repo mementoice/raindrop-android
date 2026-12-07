@@ -10,6 +10,7 @@ import com.dinesh.raindrop.data.auth.isDemo
 import com.dinesh.raindrop.data.cache.CacheDatabase
 import com.dinesh.raindrop.data.cache.RaindropCache
 import com.dinesh.raindrop.data.sample.SampleRaindropRepository
+import com.dinesh.raindrop.data.settings.DataStoreAppearanceStore
 import com.dinesh.raindrop.platform.AndroidCacheManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +56,7 @@ class AppContainer(context: Context) {
         tokenStore = tokenStore,
         cacheManager = AndroidCacheManager(context, cache),
         appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "dev",
+        appearance = DataStoreAppearanceStore(context, appScope),
     )
 
     init {

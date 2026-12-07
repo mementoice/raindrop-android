@@ -17,7 +17,7 @@ import com.dinesh.raindrop.platform.CustomTabsUriHandler
 import com.dinesh.raindrop.ui.recovery.RecoveryScreen
 import kotlinx.coroutines.launch
 import com.dinesh.raindrop.ui.navigation.RaindropNavHost
-import com.dinesh.raindrop.ui.theme.RaindropTheme
+import com.dinesh.raindrop.ui.theme.RaindropActivityTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val deps = appDependencies
         setContent {
-            RaindropTheme {
+            RaindropActivityTheme(deps.appearance) {
                 CompositionLocalProvider(
                     LocalAppDependencies provides deps,
                     LocalUriHandler provides CustomTabsUriHandler(this),

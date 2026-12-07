@@ -3,6 +3,7 @@ package com.dinesh.raindrop.data
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.dinesh.raindrop.data.auth.TokenStore
 import com.dinesh.raindrop.data.auth.isDemo
+import com.dinesh.raindrop.data.settings.AppearanceStore
 
 /** The app's shared objects, built once in AppContainer and handed to screens through [LocalAppDependencies]. */
 class AppDependencies(
@@ -10,6 +11,7 @@ class AppDependencies(
     val tokenStore: TokenStore,
     val cacheManager: CacheManager,
     val appVersion: String,
+    val appearance: AppearanceStore,
 ) {
     /** True in demo mode, while the app shows sample data instead of an account. */
     val usingSampleData: Boolean get() = tokenStore.isDemo

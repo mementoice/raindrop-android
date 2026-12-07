@@ -1,5 +1,6 @@
 package com.dinesh.raindrop.ui.navigation
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -18,8 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
@@ -147,7 +146,7 @@ fun FloatingNavBar(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = "Add bookmark", tint = colors.primary)
+            Icon(Ph.Plus, contentDescription = "Add bookmark", tint = colors.primary)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.dinesh.raindrop.ui.components
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,14 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.outlined.Audiotrack
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -51,12 +44,12 @@ import java.util.Locale
 
 val BookmarkType.icon: ImageVector
     get() = when (this) {
-        BookmarkType.Link -> Icons.Outlined.Link
-        BookmarkType.Article -> Icons.AutoMirrored.Outlined.Article
-        BookmarkType.Image -> Icons.Outlined.Image
-        BookmarkType.Video -> Icons.Outlined.Movie
-        BookmarkType.Document -> Icons.Outlined.Description
-        BookmarkType.Audio -> Icons.Outlined.Audiotrack
+        BookmarkType.Link -> Ph.Link
+        BookmarkType.Article -> Ph.Article
+        BookmarkType.Image -> Ph.Image
+        BookmarkType.Video -> Ph.FilmStrip
+        BookmarkType.Document -> Ph.FileText
+        BookmarkType.Audio -> Ph.MusicNote
     }
 
 /**
@@ -113,7 +106,7 @@ fun CollectionTile(
     tint: CollectionTint,
     modifier: Modifier = Modifier,
     size: Dp = 38.dp,
-    icon: ImageVector = Icons.Outlined.Folder,
+    icon: ImageVector = Ph.Folder,
 ) {
     val shape = tint.badgeShape()
     Box(

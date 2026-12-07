@@ -2,6 +2,7 @@
 
 package com.dinesh.raindrop.ui.bookmarks
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,12 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -122,7 +117,7 @@ fun BookmarkListScreen(
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = { sortMenu = true }) {
-                        Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = "Sort")
+                        Icon(Ph.SortAscending, contentDescription = "Sort")
                     }
                     DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                         listOf(
@@ -133,7 +128,7 @@ fun BookmarkListScreen(
                             DropdownMenuItem(
                                 text = { Text(label) },
                                 trailingIcon = {
-                                    if (query.sort == sort) Icon(Icons.Outlined.Check, contentDescription = "Selected")
+                                    if (query.sort == sort) Icon(Ph.Check, contentDescription = "Selected")
                                 },
                                 onClick = {
                                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -155,7 +150,7 @@ fun BookmarkListScreen(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
-                    Icon(Icons.Outlined.Add, contentDescription = "Add bookmark", modifier = Modifier.size(28.dp))
+                    Icon(Ph.Plus, contentDescription = "Add bookmark", modifier = Modifier.size(28.dp))
                 }
             }
         },
@@ -191,12 +186,12 @@ fun BookmarkListScreen(
             },
             empty = {
                 when {
-                    isTrash -> EmptyState("Trash is empty", icon = Icons.Outlined.Delete)
+                    isTrash -> EmptyState("Trash is empty", icon = Ph.Trash)
                     query.type != null -> EmptyState("No ${query.type!!.plural.lowercase()} here")
                     else -> EmptyState(
                         "Nothing saved here yet",
                         "Save a link with the + button, or share it to this app from your browser.",
-                        icon = Icons.Outlined.BookmarkBorder,
+                        icon = Ph.BookmarkSimple,
                     )
                 }
             },

@@ -1,14 +1,12 @@
 package com.dinesh.raindrop.ui.navigation
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
@@ -18,10 +16,6 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -63,9 +57,9 @@ import kotlin.reflect.KClass
 private data class Tab(val route: Any, val routeClass: KClass<*>, val item: NavBarItem)
 
 private val tabs = listOf(
-    Tab(CollectionsRoute, CollectionsRoute::class, NavBarItem("Collections", Icons.Outlined.Folder, Icons.Filled.Folder)),
-    Tab(SearchRoute, SearchRoute::class, NavBarItem("Search", Icons.Outlined.Search, Icons.Filled.Search)),
-    Tab(TagsRoute, TagsRoute::class, NavBarItem("Tags", Icons.AutoMirrored.Outlined.Label, Icons.AutoMirrored.Filled.Label)),
+    Tab(CollectionsRoute, CollectionsRoute::class, NavBarItem("Collections", Ph.Folder, Ph.FolderFill)),
+    Tab(SearchRoute, SearchRoute::class, NavBarItem("Search", Ph.MagnifyingGlass, Ph.MagnifyingGlassFill)),
+    Tab(TagsRoute, TagsRoute::class, NavBarItem("Tags", Ph.Tag, Ph.TagFill)),
 )
 
 private val tabItems = tabs.map { it.item }

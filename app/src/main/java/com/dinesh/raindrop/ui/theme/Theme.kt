@@ -1,18 +1,25 @@
 package com.dinesh.raindrop.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -21,6 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dinesh.raindrop.R
+import com.dinesh.raindrop.data.settings.Appearance
+import com.dinesh.raindrop.data.settings.DarkMode
+import com.dinesh.raindrop.data.settings.Palette
 import kotlin.math.absoluteValue
 
 /*
@@ -34,7 +44,8 @@ import kotlin.math.absoluteValue
  * - Vermilion (primary) only marks things you press: the + button, Open page, Save, the cursor.
  * - Newsreader sets screen titles and what people wrote; Inter does the interface;
  *   JetBrains Mono capitals mark machine text (domains, dates, counts, tags).
- * - Dynamic colour is off on purpose: the vermilion accent is the identity.
+ * - Vermilion on paper is the default. Settings offers other accents (each with its own
+ *   neutrals), the wallpaper's colours on Android 12 and later, and a pure black dark mode.
  */
 
 // ---- Colour -------------------------------------------------------------------------------------
@@ -117,6 +128,114 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF33312E),
 )
 
+/** The accent roles one palette changes; everything else comes from its neutrals. */
+private class Accent(
+    val primary: Color,
+    val onPrimary: Color,
+    val primaryContainer: Color,
+    val onPrimaryContainer: Color,
+    val inversePrimary: Color,
+)
+
+private class PaletteColors(val light: Accent, val dark: Accent, val coolNeutrals: Boolean)
+
+private fun ColorScheme.with(a: Accent) = copy(
+    primary = a.primary,
+    onPrimary = a.onPrimary,
+    primaryContainer = a.primaryContainer,
+    onPrimaryContainer = a.onPrimaryContainer,
+    inversePrimary = a.inversePrimary,
+    surfaceTint = a.primary,
+)
+
+// Cooler neutrals, for the blue, plum and grey palettes; warm paper suits the others.
+private val CoolLight = LightColors.copy(
+    secondary = Color(0xFF575E71), onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFDBE2F9), onSecondaryContainer = Color(0xFF141B2C),
+    background = Color(0xFFF8F9FC), onBackground = Color(0xFF1A1C1F),
+    surface = Color(0xFFF8F9FC), onSurface = Color(0xFF1A1C1F),
+    surfaceVariant = Color(0xFFE1E2E8), onSurfaceVariant = Color(0xFF44474E),
+    inverseSurface = Color(0xFF2E3034), inverseOnSurface = Color(0xFFF0F0F4),
+    outline = Color(0xFF74777F), outlineVariant = Color(0xFFC4C6CF),
+    surfaceBright = Color(0xFFF8F9FC), surfaceDim = Color(0xFFD8DADF),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF2F3F7),
+    surfaceContainer = Color(0xFFECEEF2), surfaceContainerHigh = Color(0xFFE6E8EC),
+    surfaceContainerHighest = Color(0xFFE1E2E6),
+)
+
+private val CoolDark = DarkColors.copy(
+    secondary = Color(0xFFBFC6DC), onSecondary = Color(0xFF293041),
+    secondaryContainer = Color(0xFF3F4759), onSecondaryContainer = Color(0xFFDBE2F9),
+    background = Color(0xFF111316), onBackground = Color(0xFFE2E2E6),
+    surface = Color(0xFF111316), onSurface = Color(0xFFE2E2E6),
+    surfaceVariant = Color(0xFF44474E), onSurfaceVariant = Color(0xFFC4C6CF),
+    inverseSurface = Color(0xFFE2E2E6), inverseOnSurface = Color(0xFF2E3034),
+    outline = Color(0xFF8E9099), outlineVariant = Color(0xFF44474E),
+    surfaceBright = Color(0xFF37393C), surfaceDim = Color(0xFF111316),
+    surfaceContainerLowest = Color(0xFF0C0E11), surfaceContainerLow = Color(0xFF1A1C1F),
+    surfaceContainer = Color(0xFF1E2023), surfaceContainerHigh = Color(0xFF282A2D),
+    surfaceContainerHighest = Color(0xFF333538),
+)
+
+private val Palettes = mapOf(
+    Palette.Vermilion to PaletteColors(
+        light = Accent(Color(0xFFB8401A), Color(0xFFFFFFFF), Color(0xFFFFDBCF), Color(0xFF3A0B00), Color(0xFFFFB59D)),
+        dark = Accent(Color(0xFFFFB59D), Color(0xFF5C1A04), Color(0xFF7E2C12), Color(0xFFFFDBCF), Color(0xFFB8401A)),
+        coolNeutrals = false,
+    ),
+    Palette.Ocean to PaletteColors(
+        light = Accent(Color(0xFF2B5EA7), Color(0xFFFFFFFF), Color(0xFFD6E3FF), Color(0xFF001B3E), Color(0xFFA9C7FF)),
+        dark = Accent(Color(0xFFA9C7FF), Color(0xFF003063), Color(0xFF0D4689), Color(0xFFD6E3FF), Color(0xFF2B5EA7)),
+        coolNeutrals = true,
+    ),
+    Palette.Forest to PaletteColors(
+        light = Accent(Color(0xFF2E6B3A), Color(0xFFFFFFFF), Color(0xFFB2F1B6), Color(0xFF00210A), Color(0xFF96D59B)),
+        dark = Accent(Color(0xFF96D59B), Color(0xFF003915), Color(0xFF135225), Color(0xFFB2F1B6), Color(0xFF2E6B3A)),
+        coolNeutrals = false,
+    ),
+    Palette.Plum to PaletteColors(
+        light = Accent(Color(0xFF8B4A7A), Color(0xFFFFFFFF), Color(0xFFFFD7F1), Color(0xFF390033), Color(0xFFFFADE6)),
+        dark = Accent(Color(0xFFFFADE6), Color(0xFF55124A), Color(0xFF702F61), Color(0xFFFFD7F1), Color(0xFF8B4A7A)),
+        coolNeutrals = true,
+    ),
+    Palette.Amber to PaletteColors(
+        light = Accent(Color(0xFF8A5100), Color(0xFFFFFFFF), Color(0xFFFFDCBE), Color(0xFF2C1600), Color(0xFFFFB870)),
+        dark = Accent(Color(0xFFFFB870), Color(0xFF4A2800), Color(0xFF693C00), Color(0xFFFFDCBE), Color(0xFF8A5100)),
+        coolNeutrals = false,
+    ),
+    Palette.Graphite to PaletteColors(
+        light = Accent(Color(0xFF2F3033), Color(0xFFFFFFFF), Color(0xFFE2E2E5), Color(0xFF1A1B1E), Color(0xFFC6C6C9)),
+        dark = Accent(Color(0xFFE3E2E6), Color(0xFF2F3033), Color(0xFF46474A), Color(0xFFE3E2E6), Color(0xFF5D5E61)),
+        coolNeutrals = true,
+    ),
+)
+
+/** A palette's swatch for the picker in Settings. */
+fun Palette.swatch(dark: Boolean): Color? = Palettes[this]?.let { if (dark) it.dark.primary else it.light.primary }
+
+/** The wallpaper palette needs Android 12 or later. */
+val wallpaperColoursAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+private fun ColorScheme.pureBlack() = copy(
+    background = Color.Black,
+    surface = Color.Black,
+    surfaceDim = Color.Black,
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0E0E0E),
+    surfaceContainer = Color(0xFF141414),
+    surfaceContainerHigh = Color(0xFF1C1C1C),
+    surfaceContainerHighest = Color(0xFF262626),
+)
+
+/** Whether [Appearance] means dark right now. */
+@Composable
+@ReadOnlyComposable
+fun Appearance.isDark(): Boolean = when (mode) {
+    DarkMode.System -> isSystemInDarkTheme()
+    DarkMode.Light -> false
+    DarkMode.Dark -> true
+}
+
 /** Colours outside the Material roles: the collection tints and the marker. */
 data class RaindropExtras(
     val dark: Boolean,
@@ -124,10 +243,7 @@ data class RaindropExtras(
     val marker: Color,
 )
 
-private val LightExtras = RaindropExtras(dark = false, marker = Color(0xFFFFDBCF))
-private val DarkExtras = RaindropExtras(dark = true, marker = Color(0xFF5A2412))
-
-val LocalRaindropExtras = staticCompositionLocalOf { LightExtras }
+val LocalRaindropExtras = staticCompositionLocalOf { RaindropExtras(dark = false, marker = Color(0xFFFFDBCF)) }
 
 /**
  * Each collection gets one of five muted tints for its icon tile and for covers without a picture.
@@ -244,14 +360,36 @@ private val AppShapes = Shapes(
 
 @Composable
 fun RaindropTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    appearance: Appearance = Appearance(),
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalRaindropExtras provides if (darkTheme) DarkExtras else LightExtras) {
+    val darkTheme = appearance.isDark()
+    val context = LocalContext.current
+    val colors = remember(appearance, darkTheme) {
+        val base = if (appearance.palette == Palette.Wallpaper && wallpaperColoursAvailable) {
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        } else {
+            val p = Palettes[appearance.palette] ?: Palettes.getValue(Palette.Vermilion)
+            val neutrals = when {
+                darkTheme && p.coolNeutrals -> CoolDark
+                darkTheme -> DarkColors
+                p.coolNeutrals -> CoolLight
+                else -> LightColors
+            }
+            neutrals.with(if (darkTheme) p.dark else p.light)
+        }
+        if (darkTheme && appearance.pureBlack) base.pureBlack() else base
+    }
+    val extras = RaindropExtras(
+        dark = darkTheme,
+        // The marker follows the accent, a little quieter than its container.
+        marker = if (darkTheme) lerp(colors.primaryContainer, colors.surface, 0.3f) else colors.primaryContainer,
+    )
+    CompositionLocalProvider(LocalRaindropExtras provides extras) {
         // Material 3 Expressive: spring-based motion everywhere (MaterialTheme.motionScheme),
-        // with the paper, ink and vermilion colours, the type and the shapes below.
+        // with the chosen colours, the type and the shapes above.
         MaterialExpressiveTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
+            colorScheme = colors,
             motionScheme = MotionScheme.expressive(),
             typography = AppTypography,
             shapes = AppShapes,

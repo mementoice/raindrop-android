@@ -1,5 +1,6 @@
 package com.dinesh.raindrop.ui.collections
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,13 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -194,10 +188,10 @@ fun CollectionsScreen(
                 scrolled = scrolled,
                 actions = {
                     IconButton(onClick = onSearch) {
-                        Icon(Icons.Outlined.Search, contentDescription = "Search")
+                        Icon(Ph.MagnifyingGlass, contentDescription = "Search")
                     }
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+                        Icon(Ph.GearSix, contentDescription = "Settings")
                     }
                 },
             )
@@ -249,7 +243,7 @@ fun CollectionsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         SystemTile(
-                            icon = Icons.Outlined.Layers,
+                            icon = Ph.Stack,
                             label = "All",
                             count = counts.all,
                             title = "All bookmarks",
@@ -257,7 +251,7 @@ fun CollectionsScreen(
                             modifier = Modifier.weight(1f),
                         )
                         SystemTile(
-                            icon = Icons.Outlined.Inbox,
+                            icon = Ph.Tray,
                             label = "Inbox",
                             count = counts.unsorted,
                             title = "Unsorted",
@@ -395,7 +389,7 @@ private fun CollectionRow(
         if (node.hasChildren) {
             IconButton(onClick = onToggle) {
                 Icon(
-                    Icons.Outlined.ChevronRight,
+                    Ph.CaretRight,
                     contentDescription = if (expanded) "Collapse" else "Expand",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.rotate(chevronTurn),
@@ -418,7 +412,7 @@ private fun TrashRow(count: Int, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Ph.Trash, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text("Trash", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         Text(count.toString(), style = CountStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)

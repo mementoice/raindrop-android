@@ -2,6 +2,7 @@
 
 package com.dinesh.raindrop.ui.detail
 
+import com.dinesh.raindrop.ui.icons.Ph
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -25,13 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -257,17 +251,17 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
                             .putExtra(Intent.EXTRA_TEXT, saved.link)
                         context.startActivity(Intent.createChooser(send, null))
                     }) {
-                        Icon(Icons.Outlined.Share, contentDescription = "Share")
+                        Icon(Ph.ShareNetwork, contentDescription = "Share")
                     }
                     Box {
                         IconButton(onClick = { menu = true }) {
-                            Icon(Icons.Outlined.MoreVert, contentDescription = "More")
+                            Icon(Ph.DotsThreeVertical, contentDescription = "More")
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
                                 text = { Text(if (state.inTrash) "Delete for good" else "Move to Trash") },
                                 leadingIcon = {
-                                    Icon(if (state.inTrash) Icons.Outlined.DeleteForever else Icons.Outlined.Delete, null)
+                                    Icon(if (state.inTrash) Ph.TrashSimple else Ph.Trash, null)
                                 },
                                 onClick = { menu = false; confirmDelete = true },
                             )
@@ -349,7 +343,7 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
                     contentPadding = PaddingValues(horizontal = 22.dp),
                     modifier = Modifier.height(44.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
+                    Icon(Ph.ArrowSquareOut, null, Modifier.size(18.dp))
                     Text("Open page", Modifier.padding(start = 8.dp))
                 }
                 // A toggle: round while reading, squared off while editing.
@@ -362,7 +356,7 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     modifier = Modifier.height(44.dp),
                 ) {
-                    Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp))
+                    Icon(Ph.PencilSimple, null, Modifier.size(18.dp))
                     Text(if (editing) "Done" else "Edit", Modifier.padding(start = 8.dp))
                 }
             }

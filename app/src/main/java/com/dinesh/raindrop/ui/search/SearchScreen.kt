@@ -2,6 +2,7 @@
 
 package com.dinesh.raindrop.ui.search
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,13 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -223,7 +217,7 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
                         AssistChip(
                             onClick = { vm.setText(text) },
                             label = { Text(text) },
-                            leadingIcon = { Icon(Icons.Outlined.History, null, Modifier.size(16.dp)) },
+                            leadingIcon = { Icon(Ph.ClockCounterClockwise, null, Modifier.size(16.dp)) },
                         )
                     }
                 }
@@ -231,7 +225,7 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
             EmptyState(
                 "Search your bookmarks",
                 "Titles, notes, links and highlights. Or narrow by type, tag or collection.",
-                icon = Icons.Outlined.Search,
+                icon = Ph.MagnifyingGlass,
             )
         } else {
             BookmarkList(
@@ -253,7 +247,7 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
                         }
                     }
                 },
-                empty = { EmptyState("Nothing matches", "Try fewer words, or clear a filter.", icon = Icons.Outlined.SearchOff) },
+                empty = { EmptyState("Nothing matches", "Try fewer words, or clear a filter.", icon = Ph.MagnifyingGlassMinus) },
             ) { raindrop ->
                 SearchResultRow(
                     raindrop = raindrop,
@@ -293,7 +287,7 @@ private fun SearchField(text: String, onTextChange: (String) -> Unit, onSearch: 
                     .padding(start = 18.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.onSurfaceVariant)
+                Icon(Ph.MagnifyingGlass, contentDescription = null, tint = colors.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (text.isEmpty()) {
@@ -303,7 +297,7 @@ private fun SearchField(text: String, onTextChange: (String) -> Unit, onSearch: 
                 }
                 if (text.isNotEmpty()) {
                     IconButton(onClick = { onTextChange("") }) {
-                        Icon(Icons.Outlined.Clear, contentDescription = "Clear", tint = colors.onSurfaceVariant)
+                        Icon(Ph.XCircle, contentDescription = "Clear", tint = colors.onSurfaceVariant)
                     }
                 } else {
                     Spacer(Modifier.width(14.dp))
@@ -329,7 +323,7 @@ private fun FilterDropdown(
             checked = active,
             onClick = { open = true },
             label = label,
-            trailingIcon = Icons.Outlined.ArrowDropDown,
+            trailingIcon = Ph.CaretDown,
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (active) {
@@ -345,7 +339,7 @@ private fun FilterDropdown(
                 DropdownMenuItem(
                     text = { Text(option) },
                     trailingIcon = if (option == selected) {
-                        { Icon(Icons.Outlined.Check, null) }
+                        { Icon(Ph.Check, null) }
                     } else {
                         null
                     },

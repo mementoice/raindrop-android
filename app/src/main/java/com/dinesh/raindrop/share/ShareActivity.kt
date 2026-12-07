@@ -33,7 +33,7 @@ import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.ui.add.AddBookmarkForm
 import com.dinesh.raindrop.ui.add.rememberAddBookmarkViewModel
 import com.dinesh.raindrop.ui.common.parseSharedText
-import com.dinesh.raindrop.ui.theme.RaindropTheme
+import com.dinesh.raindrop.ui.theme.RaindropActivityTheme
 
 /**
  * Receives links from Android's share menu and shows the add form in a sheet over the app the
@@ -47,7 +47,7 @@ class ShareActivity : ComponentActivity() {
         val (link, title) = sharedLinkAndTitle(intent)
 
         setContent {
-            RaindropTheme {
+            RaindropActivityTheme(deps.appearance) {
                 CompositionLocalProvider(LocalAppDependencies provides deps) {
                     val token by deps.tokenStore.token.collectAsStateWithLifecycle()
                     if (token.isNullOrBlank()) {

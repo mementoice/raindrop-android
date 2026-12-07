@@ -2,6 +2,7 @@
 
 package com.dinesh.raindrop.ui.components
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,13 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -203,7 +197,7 @@ private fun TagChip(tag: String, filled: Boolean, onRemove: () -> Unit) {
             color = if (filled) colors.onSecondaryContainer else colors.onSurfaceVariant,
         )
         Icon(
-            Icons.Outlined.Close,
+            Ph.X,
             contentDescription = null,
             tint = colors.onSurfaceVariant,
             modifier = Modifier.size(14.dp),
@@ -224,7 +218,7 @@ fun AddChip(label: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+        Icon(Ph.Plus, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -251,7 +245,7 @@ private fun TagInput(value: String, onValueChange: (String) -> Unit, onDone: () 
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (dashed) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                    Icon(Ph.Plus, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
                 }
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) {
@@ -299,7 +293,7 @@ fun CollectionPickerField(
     fun Selected(tileSize: Dp, trailing: @Composable () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (isUnsorted) {
-                CollectionTile(tint, size = tileSize, icon = Icons.Outlined.Inbox)
+                CollectionTile(tint, size = tileSize, icon = Ph.Tray)
             } else {
                 CollectionTile(tint, size = tileSize)
             }
@@ -317,13 +311,13 @@ fun CollectionPickerField(
     if (labelBackground != null) {
         FieldFrame("Collection", labelBackground, modifier, onClick = { open = true }) {
             Selected(24.dp) {
-                Icon(Icons.Outlined.UnfoldMore, contentDescription = "Change collection", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Ph.CaretUpDown, contentDescription = "Change collection", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     } else {
         Box(modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = true }.padding(vertical = 4.dp)) {
             Selected(26.dp) {
-                Icon(Icons.Outlined.ChevronRight, contentDescription = "Change collection", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Ph.CaretRight, contentDescription = "Change collection", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -367,13 +361,13 @@ private fun PickerRow(title: String, id: Long, depth: Int, selected: Boolean, on
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (id == SystemCollection.UNSORTED) {
-            CollectionTile(CollectionTint.forCollection(id), size = 28.dp, icon = Icons.Outlined.Inbox)
+            CollectionTile(CollectionTint.forCollection(id), size = 28.dp, icon = Ph.Tray)
         } else {
             CollectionTile(CollectionTint.forCollection(id), size = 28.dp)
         }
         Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         if (selected) {
-            Icon(Icons.Outlined.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+            Icon(Ph.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
         } else {
             Spacer(Modifier.width(24.dp))
         }

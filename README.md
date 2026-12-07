@@ -55,6 +55,8 @@ the site's first letter shows on the collection's muted tint.
 
 The fonts are bundled in `res/font` (static instances, Latin subset, about 800 KB together), so
 nothing swaps in after the first frame. Their licences are in `third_party/fonts`.
+Icons are [Phosphor](https://phosphoricons.com) (MIT), Regular weight with Fill for selected
+states, generated into `ui/icons/Phosphor.kt`; see `third_party/phosphor`.
 
 ## Speed and smoothness
 

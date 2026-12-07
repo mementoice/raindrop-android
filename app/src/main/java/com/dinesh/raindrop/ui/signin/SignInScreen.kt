@@ -1,5 +1,6 @@
 package com.dinesh.raindrop.ui.signin
 
+import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,9 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -141,7 +139,7 @@ fun SignInScreen(onSignedIn: () -> Unit) {
                 trailingIcon = {
                     IconButton(onClick = { reveal = !reveal }) {
                         Icon(
-                            if (reveal) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            if (reveal) Ph.EyeSlash else Ph.Eye,
                             contentDescription = if (reveal) "Hide token" else "Show token",
                         )
                     }
