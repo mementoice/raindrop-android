@@ -42,7 +42,8 @@ import kotlin.math.absoluteValue
  *
  * Rules the screens follow:
  * - Vermilion (primary) only marks things you press: the + button, Open page, Save, the cursor.
- * - Newsreader sets screen titles and what people wrote; Inter does the interface;
+ * - Google Sans Flex at its widest sets screen titles and section headings; Inter does the
+ *   interface and what people wrote. There is no serif anywhere;
  *   JetBrains Mono capitals mark machine text (domains, dates, counts, tags).
  * - Vermilion on paper is the default. Settings offers other accents (each with its own
  *   neutrals), the wallpaper's colours on Android 12 and later, and a pure black dark mode.
@@ -274,9 +275,10 @@ enum class CollectionTint(
 // ---- Type ---------------------------------------------------------------------------------------
 
 // Bundled under res/font (see third_party/fonts), so the first frame already has the right type.
-val Newsreader = FontFamily(
-    Font(R.font.newsreader_medium, FontWeight.Medium),
-    Font(R.font.newsreader_italic, FontWeight.Normal, FontStyle.Italic),
+// Google Sans Flex cut at its full width (wdth 151), for the main headings.
+val GoogleSansWide = FontFamily(
+    Font(R.font.google_sans_flex_wide_medium, FontWeight.Medium),
+    Font(R.font.google_sans_flex_wide_semibold, FontWeight.SemiBold),
 )
 val Inter = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
@@ -287,24 +289,25 @@ val JetBrainsMono = FontFamily(Font(R.font.jetbrains_mono_medium, FontWeight.Med
 
 private val AppTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = Newsreader, fontWeight = FontWeight.Medium,
-        fontSize = 30.sp, lineHeight = 32.sp,
+        fontFamily = GoogleSansWide, fontWeight = FontWeight.SemiBold,
+        fontSize = 26.sp, lineHeight = 30.sp,
     ),
     headlineLarge = TextStyle(
-        fontFamily = Newsreader, fontWeight = FontWeight.Medium,
-        fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-0.3).sp,
+        fontFamily = GoogleSansWide, fontWeight = FontWeight.SemiBold,
+        fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.4).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = Newsreader, fontWeight = FontWeight.Medium,
-        fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.2).sp,
+        fontFamily = GoogleSansWide, fontWeight = FontWeight.SemiBold,
+        fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp,
     ),
+    // A bookmark's own title on its page: long text, so it stays in Inter.
     headlineSmall = TextStyle(
-        fontFamily = Newsreader, fontWeight = FontWeight.Medium,
-        fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.2).sp,
+        fontFamily = Inter, fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.2).sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = Newsreader, fontWeight = FontWeight.Medium,
-        fontSize = 24.sp, lineHeight = 28.sp,
+        fontFamily = GoogleSansWide, fontWeight = FontWeight.Medium,
+        fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.2).sp,
     ),
     titleMedium = TextStyle(
         fontFamily = Inter, fontWeight = FontWeight.SemiBold,
@@ -340,9 +343,9 @@ val MetaStyle = TextStyle(
 /** A count beside a row, such as a collection's number of links. */
 val CountStyle = MetaStyle.copy(fontSize = 12.sp, lineHeight = 16.sp)
 
-/** The Newsreader italic that saved highlights are quoted in. */
+/** The italic that saved highlights are quoted in. */
 val QuoteStyle = TextStyle(
-    fontFamily = Newsreader, fontWeight = FontWeight.Normal, fontStyle = FontStyle.Italic,
+    fontFamily = Inter, fontWeight = FontWeight.Normal, fontStyle = FontStyle.Italic,
     fontSize = 15.sp, lineHeight = 23.sp,
 )
 

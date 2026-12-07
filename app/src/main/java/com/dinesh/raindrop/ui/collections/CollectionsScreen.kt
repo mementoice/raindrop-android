@@ -407,27 +407,34 @@ private fun SystemTile(
 @Composable
 private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: () -> Unit) {
     val turn by animateFloatAsState(if (open) 90f else 0f, label = "section-caret")
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    // The main folders (the web app's groups) sit on a soft panel with a hairline, so they read
+    // as headings over the collections in them.
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 18.dp, bottom = 6.dp)
+            .clip(shape)
+            .background(colors.surfaceContainerLow)
+            .border(1.dp, colors.outlineVariant.copy(alpha = 0.7f), shape)
             .clickable(onClick = onToggle)
-            .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // The main folders (the web app's groups) read as headings over the collections in them.
         Text(
             title,
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
-        Text(count.toString(), style = CountStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(count.toString(), style = CountStyle, color = colors.onSurfaceVariant)
         Icon(
             Ph.CaretRight,
             contentDescription = if (open) "Fold $title" else "Unfold $title",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = colors.onSurfaceVariant,
             modifier = Modifier.size(16.dp).rotate(turn),
         )
     }
@@ -479,9 +486,9 @@ private fun CollectionRow(
             node.collection.title,
             // Top-level folders read as headings; nested ones stay compact under them.
             style = if (topLevel) {
-                MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
             } else {
-                MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp)
+                MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp)
             },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -561,11 +568,12 @@ private fun RecentCarousel(items: List<Raindrop>, onOpen: (Long) -> Unit) {
             preferredItemWidth = 220.dp,
             itemSpacing = 8.dp,
             contentPadding = PaddingValues(horizontal = 20.dp),
-            modifier = Modifier.fillMaxWidth().height(196.dp),
+            // Short, wide cards: half the height they had, so the folders start higher up.
+            modifier = Modifier.fillMaxWidth().height(98.dp),
         ) { index ->
             // The list can shrink when fresh data replaces the offline copy.
             val raindrop = items.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
-            val shape = MaterialTheme.shapes.extraLarge
+            val shape = MaterialTheme.shapes.large
             Box(
                 Modifier
                     .fillMaxSize()
@@ -577,7 +585,7 @@ private fun RecentCarousel(items: List<Raindrop>, onOpen: (Long) -> Unit) {
                     domain = raindrop.domain,
                     tint = CollectionTint.forCollection(raindrop.collection.id),
                     shape = shape,
-                    letterSize = 56.sp,
+                    letterSize = 34.sp,
                     modifier = Modifier.fillMaxSize(),
                 )
                 Box(
@@ -585,13 +593,13 @@ private fun RecentCarousel(items: List<Raindrop>, onOpen: (Long) -> Unit) {
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))))
-                        .padding(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 12.dp),
+                        .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 9.dp),
                 ) {
                     Text(
                         raindrop.title.ifBlank { raindrop.domain },
                         style = MaterialTheme.typography.titleSmall,
                         color = Color.White,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

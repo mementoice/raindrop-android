@@ -35,7 +35,7 @@ fun LazyListState.rememberScrolledPastHeader(): State<Boolean> = remember(this) 
 }
 
 /**
- * The bar above screens that carry their own large Newsreader title in the content. The small
+ * The bar above screens that carry their own large title in the content. The small
  * title fades in once the large one has scrolled away, and the bar lifts onto a container tone.
  */
 @Composable

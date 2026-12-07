@@ -33,6 +33,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,6 +42,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.theme.LocalRaindropExtras
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -62,10 +68,12 @@ val FloatingBarClearance = BarHeight + BarBottomGap + 16.dp
 val LocalFloatingBarClearance = staticCompositionLocalOf { 0.dp }
 
 /**
- * The bottom navigation: a floating, fully rounded, see-through pill of icon-only tabs, inset
- * from the edges, with a round Add button beside it. Content scrolls behind it.
+ * The bottom navigation: a floating, fully rounded pill of icon-only tabs, inset from the edges,
+ * with a round Add button beside it. Content scrolls behind it, frosted: the bar blurs what passes
+ * under it (Android 12 and later; older phones get a near-solid tint instead).
  *
- * The selected tab sits on a soft accent pill that glides to the tab you pick. It starts moving
+ * The selected tab sits on a soft accent pill with a fine accent outline that glides to the tab
+ * you pick. A tab has no press animation of its own: tapping one only slides the pill. It starts moving
  * the moment the tab is tapped, before the next screen is built, on a spring with no bounce, and
  * the slide runs in the layout phase (an offset lambda), so moving it never recomposes the bar.
  * Each tab ticks as the finger lands, not when it lifts.
@@ -76,10 +84,12 @@ fun FloatingNavBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     onAdd: () -> Unit,
+    hazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalRaindropExtras.current.dark
+    val frost = rememberFrost(hazeState, colors.surface, colors.surfaceContainerHigh, dark)
     val scope = rememberCoroutineScope()
     val position = remember { Animatable(selectedIndex.coerceAtLeast(0).toFloat()) }
     // Back navigation and restored state move the pill too; a tap has already sent it on its way.
@@ -100,7 +110,7 @@ fun FloatingNavBar(
             Modifier
                 .height(BarHeight)
                 .clip(CircleShape)
-                .background(colors.surfaceContainerHigh.copy(alpha = BarAlpha))
+                .then(frost)
                 .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), CircleShape)
                 .padding(BarPadding),
         ) {
@@ -110,7 +120,8 @@ fun FloatingNavBar(
                         .offset { IntOffset((position.value * SlotWidth.toPx()).roundToInt(), 0) }
                         .size(SlotWidth, BarHeight - BarPadding * 2)
                         .clip(CircleShape)
-                        .background(colors.primary.copy(alpha = if (dark) 0.24f else 0.14f)),
+                        .background(colors.primary.copy(alpha = if (dark) 0.24f else 0.14f))
+                        .border(1.dp, colors.primary.copy(alpha = if (dark) 0.5f else 0.38f), CircleShape),
                 )
             }
             Row(Modifier.selectableGroup()) {
@@ -144,7 +155,7 @@ fun FloatingNavBar(
                     scaleY = addScale.value
                 }
                 .clip(CircleShape)
-                .background(colors.surfaceContainerHigh.copy(alpha = BarAlpha))
+                .then(frost)
                 .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), CircleShape)
                 .pressHaptic(HapticFeedbackType.Confirm)
                 .clickable(
@@ -160,8 +171,26 @@ fun FloatingNavBar(
     }
 }
 
-/** How see-through the bar is: enough to show rows passing behind, not enough to fight the icons. */
-private const val BarAlpha = 0.74f
+/**
+ * The frosted glass behind the bar and the Add button: what scrolls under them, blurred, under a
+ * thin wash of the bar's colour so the icons stay readable over busy covers. Remembered, because
+ * a Haze style compares by identity.
+ */
+@Composable
+private fun rememberFrost(state: HazeState, surface: Color, container: Color, dark: Boolean): Modifier {
+    val style = remember(surface, container, dark) {
+        HazeBlurStyle {
+            blurRadius(22.dp)
+            backgroundColor(surface)
+            colorEffects(listOf(HazeColorEffect.tint(container.copy(alpha = if (dark) 0.58f else 0.5f))))
+            fallbackColorEffect(HazeColorEffect.tint(container.copy(alpha = 0.94f)))
+            noiseFactor(0.08f)
+        }
+    }
+    return remember(state, style) {
+        Modifier.hazeBlur(input = HazeInput.Sources(state), style = style)
+    }
+}
 
 /** The pill's slide: quick, and settles without overshooting. */
 private val Glide = spring<Float>(dampingRatio = 0.9f, stiffness = 520f)
@@ -169,22 +198,15 @@ private val Glide = spring<Float>(dampingRatio = 0.9f, stiffness = 520f)
 @Composable
 private fun NavSlot(item: NavBarItem, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale = animateFloatAsState(
-        if (pressed) 0.86f else 1f,
-        MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "tabScale",
-    )
     Box(
         Modifier
             .size(SlotWidth, BarHeight - BarPadding * 2)
-            .clip(CircleShape)
             .then(if (selected) Modifier else Modifier.pressHaptic(HapticFeedbackType.SegmentTick))
+            // No ripple and no shrink: the gliding pill is the only response to a tap.
             .selectable(
                 selected = selected,
-                interactionSource = interaction,
-                indication = ripple(),
+                interactionSource = null,
+                indication = null,
                 role = Role.Tab,
                 onClick = onClick,
             ),
@@ -194,10 +216,6 @@ private fun NavSlot(item: NavBarItem, selected: Boolean, onClick: () -> Unit) {
             if (selected) item.selectedIcon else item.icon,
             contentDescription = item.label,
             tint = if (selected) colors.primary else colors.onSurfaceVariant,
-            modifier = Modifier.graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
-            },
         )
     }
 }

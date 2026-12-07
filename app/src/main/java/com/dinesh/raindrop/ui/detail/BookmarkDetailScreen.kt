@@ -321,7 +321,7 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
                     value = edits.title,
                     onValueChange = { v -> vm.edit { it.copy(title = v) } },
                     label = { Text("Title") },
-                    textStyle = MaterialTheme.typography.titleLarge,
+                    textStyle = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {

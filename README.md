@@ -29,6 +29,7 @@ Checked on 2026-12-06. All live in `gradle/libs.versions.toml`.
 | Navigation Compose | 2.10.2 (type-safe routes) |
 | Lifecycle | 2.11.1 |
 | Coil | 3.6.3 |
+| Haze (frosted nav bar, Apache-2.0) | 2.2.0 |
 | Baseline Profile plugin / profileinstaller | 1.5.0 / 1.4.1 |
 
 ## Screens
@@ -49,7 +50,7 @@ The bottom bar holds Collections, Search and Tags (`ui/navigation/RaindropNavHos
 ## Design
 
 Warm paper (#F7F4EE) in light and charcoal (#121211) in dark, with one vermilion accent kept for
-things you press. Titles are set in Newsreader, the interface in Inter, and domains, dates and
+things you press. Screen titles and section headings are set in Google Sans Flex at its full width, the interface in Inter, and domains, dates and
 counts in JetBrains Mono. Every row has a cover; while a picture loads, or when there is none,
 the site's first letter shows on the collection's muted tint.
 

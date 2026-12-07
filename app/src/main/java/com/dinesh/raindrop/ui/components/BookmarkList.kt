@@ -249,11 +249,11 @@ private fun GridCard(raindrop: Raindrop, onClick: () -> Unit, style: CardStyle, 
                 tint = CollectionTint.forCollection(raindrop.collection.id),
                 shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
                 letterSize = 32.sp,
-                modifier = Modifier.sharedCover(raindrop.id, 18.dp).fillMaxWidth().aspectRatio(4f / 3f),
+                modifier = Modifier.sharedCover(raindrop.id, 18.dp).fillMaxWidth().aspectRatio(16f / 10f),
             )
         }
         Column(
-            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (style.meta) {
@@ -273,8 +273,8 @@ private fun GridCard(raindrop: Raindrop, onClick: () -> Unit, style: CardStyle, 
                     raindrop.excerpt,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    minLines = 3,
-                    maxLines = 3,
+                    minLines = 2,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -324,7 +324,7 @@ private fun CardText(
                 title,
                 style = when {
                     compact -> MaterialTheme.typography.titleSmall
-                    large -> MaterialTheme.typography.titleLarge
+                    large -> MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
                     else -> MaterialTheme.typography.titleMedium
                 },
                 maxLines = if (compact) 1 else if (large) 3 else 2,

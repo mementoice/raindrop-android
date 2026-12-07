@@ -113,6 +113,8 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
 
     // Raindrop API: HTTP, the offline cache, and the stored token.
     implementation(libs.okhttp)

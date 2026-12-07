@@ -52,6 +52,8 @@ import com.dinesh.raindrop.ui.search.SearchScreen
 import com.dinesh.raindrop.ui.settings.SettingsScreen
 import com.dinesh.raindrop.ui.signin.SignInScreen
 import com.dinesh.raindrop.ui.tags.TagsScreen
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlin.reflect.KClass
 
 private data class Tab(val route: Any, val routeClass: KClass<*>, val item: NavBarItem)
@@ -113,10 +115,13 @@ fun RaindropNavHost(
 
     val selectedTab = tabs.indexOfFirst { tab -> destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true }
 
+    // What the floating bar frosts: everything the screens draw.
+    val hazeState = rememberHazeState()
+
     // No Scaffold here: each screen draws edge to edge with its own insets, and the floating bar
-    // sits on top, so lists scroll behind it.
+    // sits on top, so lists scroll behind it, blurred.
     Box(Modifier.fillMaxSize()) {
-        SharedTransitionLayout {
+        SharedTransitionLayout(Modifier.fillMaxSize().hazeSource(hazeState)) {
             CompositionLocalProvider(
                 LocalSharedTransitionScope provides this,
                 LocalFloatingBarClearance provides FloatingBarClearance,
@@ -201,12 +206,12 @@ fun RaindropNavHost(
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Box(contentAlignment = Alignment.BottomCenter) {
-                // A light fade under the see-through bar, so rows passing behind it don't fight with the icons.
+                // A light fade under the frosted bar, so its edge doesn't cut rows off sharply.
                 val surface = MaterialTheme.colorScheme.surface
                 Box(
                     Modifier
                         .matchParentSize()
-                        .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface.copy(alpha = 0.55f)))),
+                        .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface.copy(alpha = 0.35f)))),
                 )
                 FloatingNavBar(
                     items = tabItems,
@@ -223,6 +228,7 @@ fun RaindropNavHost(
                     onAdd = {
                         addInto = SystemCollection.UNSORTED
                     },
+                    hazeState = hazeState,
                     modifier = Modifier.padding(top = 24.dp),
                 )
             }
