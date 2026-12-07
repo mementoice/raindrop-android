@@ -42,8 +42,8 @@ import kotlin.math.absoluteValue
  *
  * Rules the screens follow:
  * - Vermilion (primary) only marks things you press: the + button, Open page, Save, the cursor.
- * - Google Sans Flex at its widest sets screen titles and section headings; Inter does the
- *   interface and what people wrote. There is no serif anywhere;
+ * - Wide Google Sans Flex sets the page titles at the top of each screen, and nothing else;
+ *   Inter does everything below them. There is no serif anywhere;
  *   JetBrains Mono capitals mark machine text (domains, dates, counts, tags).
  * - Vermilion on paper is the default. Settings offers other accents (each with its own
  *   neutrals), the wallpaper's colours on Android 12 and later, and a pure black dark mode.
@@ -275,7 +275,7 @@ enum class CollectionTint(
 // ---- Type ---------------------------------------------------------------------------------------
 
 // Bundled under res/font (see third_party/fonts), so the first frame already has the right type.
-// Google Sans Flex cut at its full width (wdth 151), for the main headings.
+// Google Sans Flex cut wide (wdth 125), for the page titles at the top of each screen only.
 val GoogleSansWide = FontFamily(
     Font(R.font.google_sans_flex_wide_medium, FontWeight.Medium),
     Font(R.font.google_sans_flex_wide_semibold, FontWeight.SemiBold),
@@ -306,7 +306,7 @@ private val AppTypography = Typography(
         fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.2).sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = GoogleSansWide, fontWeight = FontWeight.Medium,
+        fontFamily = Inter, fontWeight = FontWeight.SemiBold,
         fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.2).sp,
     ),
     titleMedium = TextStyle(

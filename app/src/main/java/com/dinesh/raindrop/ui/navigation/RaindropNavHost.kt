@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -54,19 +53,28 @@ import com.dinesh.raindrop.ui.signin.SignInScreen
 import com.dinesh.raindrop.ui.tags.TagsScreen
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import kotlin.reflect.KClass
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalFocusManager
+import kotlinx.coroutines.launch
 
-private data class Tab(val route: Any, val routeClass: KClass<*>, val item: NavBarItem)
-
-private val tabs = listOf(
-    Tab(CollectionsRoute, CollectionsRoute::class, NavBarItem("Collections", Ph.Folder, Ph.FolderFill)),
-    Tab(SearchRoute, SearchRoute::class, NavBarItem("Search", Ph.MagnifyingGlass, Ph.MagnifyingGlassFill)),
-    Tab(TagsRoute, TagsRoute::class, NavBarItem("Tags", Ph.Tag, Ph.TagFill)),
+private val tabItems = listOf(
+    NavBarItem("Collections", Ph.Folder, Ph.FolderFill),
+    NavBarItem("Search", Ph.MagnifyingGlass, Ph.MagnifyingGlassFill),
+    NavBarItem("Tags", Ph.Tag, Ph.TagFill),
 )
 
-private val tabItems = tabs.map { it.item }
+private const val COLLECTIONS_PAGE = 0
+private const val SEARCH_PAGE = 1
 
-private fun NavBackStackEntry.isTab() = tabs.any { destination.hasRoute(it.routeClass) }
+private fun NavBackStackEntry.isTab() = destination.hasRoute(HomeTabsRoute::class)
+
+/** A tap on the bar glides to the page on a spring that settles without overshooting. */
+private val PageGlide = spring<Float>(dampingRatio = 1f, stiffness = 420f)
 
 private val motion = ScreenMotion { it.isTab() }
 
@@ -99,10 +107,15 @@ fun RaindropNavHost(
     // The collection the add sheet saves into, or null while it is closed.
     var addInto by rememberSaveable { mutableStateOf<Long?>(null) }
 
+    // The three tab screens are pages side by side; the bar and a sideways swipe both move them.
+    val pager = rememberPagerState { tabItems.size }
+    val scope = rememberCoroutineScope()
+
     // Signing out anywhere (Settings, or the API rejecting the token later) returns to sign-in.
     LaunchedEffect(token) {
         if (token.isNullOrBlank() && navController.currentDestination?.hasRoute(SignInRoute::class) == false) {
             addInto = null
+            pager.requestScrollToPage(COLLECTIONS_PAGE)
             navController.navigate(SignInRoute) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
@@ -110,10 +123,8 @@ fun RaindropNavHost(
     }
 
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val destination = backStackEntry?.destination
     val showBottomBar = backStackEntry?.isTab() == true
 
-    val selectedTab = tabs.indexOfFirst { tab -> destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true }
 
     // What the floating bar frosts: everything the screens draw.
     val hazeState = rememberHazeState()
@@ -147,28 +158,18 @@ fun RaindropNavHost(
                         })
                     }
 
-                    navigation<MainGraph>(startDestination = CollectionsRoute) {
-                        screen<CollectionsRoute> {
-                            CollectionsScreen(
+                    navigation<MainGraph>(startDestination = HomeTabsRoute) {
+                        screen<HomeTabsRoute> {
+                            HomeTabs(
+                                pager = pager,
                                 onOpenCollection = { id, title -> navController.navigate(BookmarksRoute(id, title)) },
                                 onOpenBookmark = { navController.navigate(BookmarkDetailRoute(it)) },
-                                onSearch = {
-                                    navController.navigate(SearchRoute) {
-                                        popUpTo(CollectionsRoute) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
+                                onOpenTag = { tag ->
+                                    navController.navigate(BookmarksRoute(SystemCollection.ALL, "#$tag", tag))
                                 },
+                                onSearch = { scope.launch { pager.animateScrollToPage(SEARCH_PAGE, animationSpec = PageGlide) } },
                                 onOpenSettings = { navController.navigate(SettingsRoute) },
                             )
-                        }
-                        screen<SearchRoute> {
-                            SearchScreen(onOpen = { navController.navigate(BookmarkDetailRoute(it)) })
-                        }
-                        screen<TagsRoute> {
-                            TagsScreen(onOpenTag = { tag ->
-                                navController.navigate(BookmarksRoute(SystemCollection.ALL, "#$tag", tag))
-                            })
                         }
                         screen<BookmarksRoute> { entry ->
                             val route = entry.toRoute<BookmarksRoute>()
@@ -215,15 +216,11 @@ fun RaindropNavHost(
                 )
                 FloatingNavBar(
                     items = tabItems,
-                    selectedIndex = selectedTab,
+                    selectedIndex = pager.targetPage,
+                    // The pill rides the pages as they move, under a finger or after a tap.
+                    position = { pager.currentPage + pager.currentPageOffsetFraction },
                     onSelect = { index ->
-                        val tab = tabs[index]
-                        navController.navigate(tab.route) {
-                            // Collections is always the root of the signed-in graph.
-                            popUpTo(CollectionsRoute) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        scope.launch { pager.animateScrollToPage(index, animationSpec = PageGlide) }
                     },
                     onAdd = {
                         addInto = SystemCollection.UNSORTED
@@ -243,5 +240,49 @@ fun RaindropNavHost(
             // The open list picks the new bookmark up on its own when the repository changes.
             onSaved = { addInto = null },
         )
+    }
+}
+
+/**
+ * Collections, Search and Tags side by side: swipe sideways to move between them, or tap the bar.
+ * Back from Search or Tags returns to Collections before it leaves the app.
+ */
+@Composable
+private fun HomeTabs(
+    pager: PagerState,
+    onOpenCollection: (id: Long, title: String) -> Unit,
+    onOpenBookmark: (id: Long) -> Unit,
+    onOpenTag: (String) -> Unit,
+    onSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    BackHandler(enabled = pager.currentPage != COLLECTIONS_PAGE) {
+        scope.launch { pager.animateScrollToPage(COLLECTIONS_PAGE, animationSpec = PageGlide) }
+    }
+    // Leaving Search by a swipe puts its keyboard away.
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { focus.clearFocus() }
+    }
+    HorizontalPager(
+        state = pager,
+        // The neighbouring page is already built, so a swipe never waits on it.
+        beyondViewportPageCount = 1,
+        key = { it },
+        modifier = Modifier.fillMaxSize(),
+    ) { page ->
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            when (page) {
+                COLLECTIONS_PAGE -> CollectionsScreen(
+                    onOpenCollection = onOpenCollection,
+                    onOpenBookmark = onOpenBookmark,
+                    onSearch = onSearch,
+                    onOpenSettings = onOpenSettings,
+                )
+                SEARCH_PAGE -> SearchScreen(onOpen = onOpenBookmark)
+                else -> TagsScreen(onOpenTag = onOpenTag)
+            }
+        }
     }
 }

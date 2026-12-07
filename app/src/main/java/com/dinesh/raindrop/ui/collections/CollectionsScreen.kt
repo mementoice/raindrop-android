@@ -36,6 +36,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -214,6 +216,7 @@ fun CollectionsScreen(
             ScreenTopBar(
                 title = "Collections",
                 scrolled = scrolled,
+                pinnedTitle = true,
                 actions = {
                     IconButton(onClick = onSearch) {
                         Icon(Ph.MagnifyingGlass, contentDescription = "Search")
@@ -348,6 +351,7 @@ fun CollectionsScreen(
 
 @Composable
 private fun Header(state: CollectionsState) {
+    // The page title sits in the bar above, level with Search and Settings; this is the line under it.
     Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
         val counts = state.counts
         MetaText(
@@ -356,11 +360,6 @@ private fun Header(state: CollectionsState) {
                 state.syncedAt == null -> "${counts.all} links"
                 else -> "${counts.all} links · synced ${metaTime(state.syncedAt.toString())}"
             },
-        )
-        Text(
-            "Collections",
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.padding(top = 4.dp),
         )
     }
 }
@@ -408,27 +407,33 @@ private fun SystemTile(
 private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: () -> Unit) {
     val turn by animateFloatAsState(if (open) 90f else 0f, label = "section-caret")
     val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.medium
-    // The main folders (the web app's groups) sit on a soft panel with a hairline, so they read
-    // as headings over the collections in them.
+    val line = colors.outlineVariant
+    // A main folder (one of the web app's groups): its name on the left, the count and the caret
+    // at the far right, and a hairline under it. No panel and no box around it.
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 18.dp, bottom = 6.dp)
-            .clip(shape)
-            .background(colors.surfaceContainerLow)
-            .border(1.dp, colors.outlineVariant.copy(alpha = 0.7f), shape)
+            .padding(top = 10.dp)
             .clickable(onClick = onToggle)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                drawLine(
+                    line,
+                    start = Offset(20.dp.toPx(), size.height - stroke / 2),
+                    end = Offset(size.width - 20.dp.toPx(), size.height - stroke / 2),
+                    strokeWidth = stroke,
+                )
+            }
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f),
         )
         Text(count.toString(), style = CountStyle, color = colors.onSurfaceVariant)
         Icon(

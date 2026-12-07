@@ -69,6 +69,12 @@ android {
         compose = true
         buildConfig = true
     }
+
+    lint {
+        // The lint pass that runs inside every release build took over a minute of each CI build.
+        // Run `./gradlew lint` by hand when it's wanted.
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {

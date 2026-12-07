@@ -44,13 +44,22 @@ fun ScreenTopBar(
     scrolled: Boolean,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    // The home screen keeps its page title in the bar, beside the actions, all the time.
+    pinnedTitle: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
     val lift by animateFloatAsState(if (scrolled) 1f else 0f, motion.defaultEffectsSpec(), label = "lift")
     val colors = MaterialTheme.colorScheme
     TopAppBar(
         title = {
-            AnimatedVisibility(
+            if (pinnedTitle) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else AnimatedVisibility(
                 visible = scrolled,
                 enter = fadeIn(motion.fastEffectsSpec()) + slideInVertically(motion.fastSpatialSpec()) { it / 2 },
                 exit = fadeOut(motion.fastEffectsSpec()) + slideOutVertically(motion.fastSpatialSpec()) { it / 2 },

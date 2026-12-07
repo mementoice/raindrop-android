@@ -147,6 +147,13 @@ step("back-to-list")
 adb("shell", "input", "keyevent", "4")
 step("back-to-collections")
 
+# The tab screens are pages side by side: a sideways swipe over the folder list moves to Search,
+# and the opposite swipe comes back.
+adb("shell", "input", "swipe", str(w * 17 // 20), str(h * 7 // 10), str(w * 3 // 20), str(h * 7 // 10), "180")
+step("swipe-to-search")
+adb("shell", "input", "swipe", str(w * 3 // 20), str(h * 7 // 10), str(w * 17 // 20), str(h * 7 // 10), "180")
+step("swipe-back-to-collections")
+
 search = find(text="Search")
 if search is not None:
     tap(search)

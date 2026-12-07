@@ -50,7 +50,7 @@ The bottom bar holds Collections, Search and Tags (`ui/navigation/RaindropNavHos
 ## Design
 
 Warm paper (#F7F4EE) in light and charcoal (#121211) in dark, with one vermilion accent kept for
-things you press. Screen titles and section headings are set in Google Sans Flex at its full width, the interface in Inter, and domains, dates and
+things you press. Page titles are set in wide Google Sans Flex, everything else in Inter, and domains, dates and
 counts in JetBrains Mono. Every row has a cover; while a picture loads, or when there is none,
 the site's first letter shows on the collection's muted tint.
 
@@ -114,7 +114,11 @@ version:
 - Navigation, Coil, Material 3 and icon calls were checked against those libraries' published
   sources.
 
-GitHub Actions builds both APKs on every push to `main` (`.github/workflows/android.yml`).
+GitHub Actions builds on every push to `main` (`.github/workflows/android.yml`). The release APK
+has a job of its own, so `app-release` is ready as soon as that job finishes; unit tests, the
+debug APK and the test-only API build run beside it, and the emulator tests (which resume a cached
+emulator snapshot) run after both. The lint pass inside release builds is off for speed; run
+`./gradlew lint` when it's wanted.
 
 ## How the data layer works
 

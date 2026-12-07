@@ -1,7 +1,6 @@
 package com.dinesh.raindrop.ui.navigation
 
 import com.dinesh.raindrop.ui.icons.Ph
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -25,10 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +44,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Immutable
@@ -72,16 +68,17 @@ val LocalFloatingBarClearance = staticCompositionLocalOf { 0.dp }
  * with a round Add button beside it. Content scrolls behind it, frosted: the bar blurs what passes
  * under it (Android 12 and later; older phones get a near-solid tint instead).
  *
- * The selected tab sits on a soft accent pill with a fine accent outline that glides to the tab
- * you pick. A tab has no press animation of its own: tapping one only slides the pill. It starts moving
- * the moment the tab is tapped, before the next screen is built, on a spring with no bounce, and
- * the slide runs in the layout phase (an offset lambda), so moving it never recomposes the bar.
+ * The selected tab sits on a soft accent pill with a fine accent outline. The pill follows
+ * [position], the pages' own scroll position, so it slides with a sideways swipe as well as
+ * after a tap. A tab has no press animation of its own: tapping one only slides the pill. The
+ * slide runs in the layout phase (an offset lambda), so moving it never recomposes the bar.
  * Each tab ticks as the finger lands, not when it lifts.
  */
 @Composable
 fun FloatingNavBar(
     items: List<NavBarItem>,
     selectedIndex: Int,
+    position: () -> Float,
     onSelect: (Int) -> Unit,
     onAdd: () -> Unit,
     hazeState: HazeState,
@@ -90,15 +87,6 @@ fun FloatingNavBar(
     val colors = MaterialTheme.colorScheme
     val dark = LocalRaindropExtras.current.dark
     val frost = rememberFrost(hazeState, colors.surface, colors.surfaceContainerHigh, dark)
-    val scope = rememberCoroutineScope()
-    val position = remember { Animatable(selectedIndex.coerceAtLeast(0).toFloat()) }
-    // Back navigation and restored state move the pill too; a tap has already sent it on its way.
-    LaunchedEffect(selectedIndex) {
-        if (selectedIndex >= 0 && position.targetValue != selectedIndex.toFloat()) {
-            position.animateTo(selectedIndex.toFloat(), Glide)
-        }
-    }
-
     Row(
         modifier
             .navigationBarsPadding()
@@ -117,7 +105,7 @@ fun FloatingNavBar(
             if (selectedIndex >= 0) {
                 Box(
                     Modifier
-                        .offset { IntOffset((position.value * SlotWidth.toPx()).roundToInt(), 0) }
+                        .offset { IntOffset((position() * SlotWidth.toPx()).roundToInt(), 0) }
                         .size(SlotWidth, BarHeight - BarPadding * 2)
                         .clip(CircleShape)
                         .background(colors.primary.copy(alpha = if (dark) 0.24f else 0.14f))
@@ -129,12 +117,7 @@ fun FloatingNavBar(
                     NavSlot(
                         item = item,
                         selected = index == selectedIndex,
-                        onClick = {
-                            if (index != selectedIndex) {
-                                scope.launch { position.animateTo(index.toFloat(), Glide) }
-                            }
-                            onSelect(index)
-                        },
+                        onClick = { onSelect(index) },
                     )
                 }
             }
@@ -192,8 +175,6 @@ private fun rememberFrost(state: HazeState, surface: Color, container: Color, da
     }
 }
 
-/** The pill's slide: quick, and settles without overshooting. */
-private val Glide = spring<Float>(dampingRatio = 0.9f, stiffness = 520f)
 
 @Composable
 private fun NavSlot(item: NavBarItem, selected: Boolean, onClick: () -> Unit) {

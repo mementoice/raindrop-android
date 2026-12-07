@@ -40,7 +40,7 @@ import coil3.request.crossfade
 import com.dinesh.raindrop.data.model.BookmarkType
 import com.dinesh.raindrop.ui.theme.CollectionTint
 import com.dinesh.raindrop.ui.theme.MetaStyle
-import com.dinesh.raindrop.ui.theme.GoogleSansWide
+import com.dinesh.raindrop.ui.theme.Inter
 import java.util.Locale
 
 val BookmarkType.icon: ImageVector
@@ -55,7 +55,7 @@ val BookmarkType.icon: ImageVector
 
 /**
  * A bookmark's cover. Under the picture sits a typographic cover, the first letter of the site in
- * Google Sans wide on the collection's tint, which shows while the picture loads and when there is none,
+ * Inter on the collection's tint, which shows while the picture loads and when there is none,
  * so a row never flashes empty. A hairline keeps dark covers off dark surfaces.
  */
 @Composable
@@ -79,7 +79,7 @@ fun Cover(
     ) {
         Text(
             domain.firstOrNull { it.isLetterOrDigit() }?.uppercase(Locale.getDefault()) ?: "·",
-            style = TextStyle(fontFamily = GoogleSansWide, fontWeight = FontWeight.SemiBold, fontSize = letterSize, lineHeight = letterSize),
+            style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = letterSize, lineHeight = letterSize),
             color = content,
         )
         if (!url.isNullOrBlank()) {
