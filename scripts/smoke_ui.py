@@ -22,11 +22,29 @@ os.makedirs(OUT, exist_ok=True)
 step_no = 0
 
 
+LOST = re.compile(r"device offline|device '.*' not found|no devices|closed|protocol fault|connection reset", re.I)
+
+
 def adb(*args, check=False):
-    return subprocess.run(["adb", *args], capture_output=True, text=True, check=check).stdout
+    """Runs adb. If the emulator drops off adb for a moment, waits for it and tries again, so a
+    lost connection isn't mistaken for the app going away."""
+    for _ in range(3):
+        r = subprocess.run(["adb", *args], capture_output=True, text=True)
+        if not LOST.search(r.stderr):
+            break
+        print(f"(the emulator dropped off adb during `adb {' '.join(args[:3])}`; waiting for it)")
+        subprocess.run(["adb", "wait-for-device"], timeout=180)
+        subprocess.run(["adb", "shell", "while [ \"$(getprop sys.boot_completed)\" != 1 ]; do sleep 1; done"], timeout=180)
+    if check and r.returncode != 0:
+        raise subprocess.CalledProcessError(r.returncode, r.args, r.stdout, r.stderr)
+    return r.stdout
 
 
 def alive():
+    if adb("shell", "pidof", PKG).strip() != "":
+        return True
+    # Ask once more after a moment: one empty answer can be adb, not the app.
+    time.sleep(3)
     return adb("shell", "pidof", PKG).strip() != ""
 
 

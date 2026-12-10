@@ -8,8 +8,14 @@ PKG=com.dinesh.raindrop
 OUT="smoke/${SMOKE_PREFIX:-}$MODE"
 mkdir -p "$OUT"
 
-# A clean install each time, so one run's sign-in never carries into the next.
+# A clean install each time, so one run's sign-in never carries into the next. Wait for the
+# emulator first: if it dropped off adb, the uninstall would quietly do nothing.
+adb wait-for-device
 adb uninstall "$PKG" > /dev/null 2>&1
+if adb shell pm list packages "$PKG" | grep -q "$PKG"; then
+  echo "::error title=Uninstall failed ($MODE)::The old copy of the app is still installed"
+  exit 1
+fi
 adb logcat -c
 if ! adb install "$APK" > "$OUT/install.txt" 2>&1; then
   echo "::error title=Install failed ($MODE)::$(tr '\n' ' ' < "$OUT/install.txt")"
