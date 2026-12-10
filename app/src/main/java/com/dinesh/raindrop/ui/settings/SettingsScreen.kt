@@ -2,6 +2,11 @@
 
 package com.dinesh.raindrop.ui.settings
 
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.layout.fillMaxSize
+import com.dinesh.raindrop.ui.components.FrostedHeader
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.background
@@ -119,23 +124,38 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
     val vm = viewModel { SettingsViewModel(deps) }
     val state by vm.state.collectAsStateWithLifecycle()
     var confirmSignOut by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val headerHaze = rememberHazeState()
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Settings") },
-                navigationIcon = {
-                    // As a tab it has no back arrow; the floating bar moves between pages.
-                    if (onBack != null) {
-                        IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
-                            Icon(Ph.ArrowLeft, contentDescription = "Back")
+            FrostedHeader(headerHaze, lifted = scroll.canScrollBackward) {
+                TopAppBar(
+                    title = { Text("Settings") },
+                    // The frosted glass behind is the bar's background.
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
+                    navigationIcon = {
+                        // As a tab it has no back arrow; the floating bar moves between pages.
+                        if (onBack != null) {
+                            IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
+                                Icon(Ph.ArrowLeft, contentDescription = "Back")
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
     ) { padding ->
-        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .hazeSource(headerHaze)
+                .verticalScroll(scroll)
+                .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()),
+        ) {
             SectionLabel("Account")
             val user = state.user
             ListItem(

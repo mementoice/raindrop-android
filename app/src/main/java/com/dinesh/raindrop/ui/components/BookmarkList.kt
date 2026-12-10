@@ -74,6 +74,8 @@ fun BookmarkList(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
+    /** Keeps the pull-to-refresh indicator below a header that the rows scroll under. */
+    refreshIndicatorPadding: Dp = 0.dp,
     /** Rows laid side by side; 2 for the two-column grid. */
     columns: Int = 1,
     header: LazyListScope.() -> Unit = {},
@@ -101,6 +103,7 @@ fun BookmarkList(
             onRefresh()
         },
         modifier = modifier.fillMaxSize(),
+        indicatorTopPadding = refreshIndicatorPadding,
     ) {
         LazyColumn(
             state = listState,

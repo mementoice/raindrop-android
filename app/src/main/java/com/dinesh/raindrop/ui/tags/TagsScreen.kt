@@ -40,7 +40,10 @@ import com.dinesh.raindrop.ui.components.EmptyState
 import com.dinesh.raindrop.ui.components.Loading
 import com.dinesh.raindrop.ui.components.MetaText
 import com.dinesh.raindrop.ui.components.RefreshBox
+import com.dinesh.raindrop.ui.components.FrostedHeader
 import com.dinesh.raindrop.ui.components.ScreenTopBar
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
 import com.dinesh.raindrop.ui.navigation.LocalFloatingBarClearance
 import kotlinx.coroutines.CancellationException
@@ -98,18 +101,26 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
     val scrolled by listState.rememberScrolledPastHeader()
     val haptics = LocalHapticFeedback.current
 
-    Scaffold(topBar = { ScreenTopBar(title = "Tags", scrolled = scrolled) }) { padding ->
+    val headerHaze = rememberHazeState()
+
+    Scaffold(
+        topBar = { FrostedHeader(headerHaze, lifted = listState.canScrollBackward) { ScreenTopBar(title = "Tags", scrolled = scrolled) } },
+    ) { padding ->
         RefreshBox(
             isRefreshing = state.refreshing && state.loaded,
             onRefresh = {
                 haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                 vm.refresh()
             },
-            modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(headerHaze),
+            indicatorTopPadding = padding.calculateTopPadding(),
         ) {
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + LocalFloatingBarClearance.current),
+                contentPadding = PaddingValues(
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + LocalFloatingBarClearance.current,
+                ),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header", contentType = "header") {

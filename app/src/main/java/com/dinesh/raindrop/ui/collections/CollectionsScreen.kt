@@ -1,7 +1,14 @@
 package com.dinesh.raindrop.ui.collections
 
 import com.dinesh.raindrop.ui.icons.Ph
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,14 +39,14 @@ import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -48,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import androidx.compose.ui.unit.sp
@@ -71,11 +78,15 @@ import com.dinesh.raindrop.ui.components.CollectionTile
 import com.dinesh.raindrop.ui.components.Cover
 import com.dinesh.raindrop.ui.components.RefreshBox
 import com.dinesh.raindrop.ui.components.MetaText
+import com.dinesh.raindrop.ui.components.FrostedHeader
 import com.dinesh.raindrop.ui.components.ScreenTopBar
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
 import com.dinesh.raindrop.ui.components.CollectionSection
 import com.dinesh.raindrop.ui.components.toSections
-import com.dinesh.raindrop.ui.components.visible
+import com.dinesh.raindrop.ui.components.CollectionBranch
+import com.dinesh.raindrop.ui.components.toBranches
 import com.dinesh.raindrop.ui.navigation.LocalFloatingBarClearance
 import com.dinesh.raindrop.ui.theme.CollectionTint
 import com.dinesh.raindrop.ui.theme.CountStyle
@@ -211,32 +222,35 @@ fun CollectionsScreen(
     val listState = rememberLazyListState()
     val scrolled by listState.rememberScrolledPastHeader()
     val haptics = LocalHapticFeedback.current
+    val headerHaze = rememberHazeState()
 
     Scaffold(
         topBar = {
-            ScreenTopBar(
-                title = "Collections",
-                scrolled = scrolled,
-                pinnedTitle = true,
-                actions = {
-                    IconButton(onClick = onSearch) {
-                        Icon(Ph.MagnifyingGlass, contentDescription = "Search")
-                    }
-                    // Settings is a tab now; its old place flips between light and dark.
-                    val dark = LocalRaindropExtras.current.dark
-                    IconButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            deps.appearance.setMode(if (dark) DarkMode.Light else DarkMode.Dark)
-                        },
-                    ) {
-                        Icon(
-                            if (dark) Ph.Sun else Ph.Moon,
-                            contentDescription = if (dark) "Switch to light mode" else "Switch to dark mode",
-                        )
-                    }
-                },
-            )
+            FrostedHeader(headerHaze, lifted = listState.canScrollBackward) {
+                ScreenTopBar(
+                    title = "Collections",
+                    scrolled = scrolled,
+                    pinnedTitle = true,
+                    actions = {
+                        IconButton(onClick = onSearch) {
+                            Icon(Ph.MagnifyingGlass, contentDescription = "Search")
+                        }
+                        // Settings is a tab now; its old place flips between light and dark.
+                        val dark = LocalRaindropExtras.current.dark
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                deps.appearance.setMode(if (dark) DarkMode.Light else DarkMode.Dark)
+                            },
+                        ) {
+                            Icon(
+                                if (dark) Ph.Sun else Ph.Moon,
+                                contentDescription = if (dark) "Switch to light mode" else "Switch to dark mode",
+                            )
+                        }
+                    },
+                )
+            }
         },
     ) { padding ->
         // Adding lives on the floating bar now, so this screen has no FAB of its own.
@@ -246,12 +260,18 @@ fun CollectionsScreen(
                 haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                 vm.refresh()
             },
-            modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
+            // Full height, under the frosted header too: the rows scroll on up behind it.
+            modifier = Modifier.fillMaxSize().hazeSource(headerHaze),
+            indicatorTopPadding = padding.calculateTopPadding(),
         ) {
             LazyColumn(
                 state = listState,
-                // Rows scroll on behind the floating bar and the gesture area, and stop clear of both.
-                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + LocalFloatingBarClearance.current),
+                // Rows start below the header and scroll on behind it, the floating bar and the
+                // gesture area, and stop clear of all of them.
+                contentPadding = PaddingValues(
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + LocalFloatingBarClearance.current,
+                ),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header", contentType = "header") {
@@ -309,6 +329,9 @@ fun CollectionsScreen(
                 }
                 state.sections.forEachIndexed { index, section ->
                     val open = index !in state.collapsedSections
+                    // No item placement animation anywhere in this list: a folding branch shrinks
+                    // inside its own item, so everything below follows it frame by frame instead
+                    // of sliding up early on a spring of its own.
                     item(key = "section-$index", contentType = "section") {
                         SectionHeader(
                             title = section.title,
@@ -322,25 +345,26 @@ fun CollectionsScreen(
                             },
                         )
                     }
-                    if (open) {
-                        items(
-                            section.nodes.visible(state.expanded),
-                            key = { it.collection.id },
-                            contentType = { "collection" },
-                        ) { node ->
-                            val expanded = node.collection.id in state.expanded
-                            CollectionRow(
-                                node = node,
-                                expanded = expanded,
-                                onToggle = {
-                                    haptics.performHapticFeedback(
-                                        if (expanded) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
-                                    )
-                                    vm.toggle(node.collection.id)
-                                },
-                                onClick = { onOpenCollection(node.collection.id, node.collection.title) },
-                                modifier = Modifier.animateItem(),
-                            )
+                    // One item per top-level folder, its whole subtree inside it. Folding the group
+                    // shrinks every one of them at once, on the same spring.
+                    val branches = section.nodes.toBranches()
+                    branches.forEachIndexed { position, branch ->
+                        item(key = branch.node.collection.id, contentType = "branch") {
+                            Fold(visible = open) {
+                                Branch(
+                                    branch = branch,
+                                    expanded = state.expanded,
+                                    onToggle = { node, expanded ->
+                                        haptics.performHapticFeedback(
+                                            if (expanded) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                                        )
+                                        vm.toggle(node.collection.id)
+                                    },
+                                    onOpen = { node -> onOpenCollection(node.collection.id, node.collection.title) },
+                                    // The first folder keeps a small, even gap from the group's box.
+                                    modifier = if (position == 0) Modifier.padding(top = HeaderToRows) else Modifier,
+                                )
+                            }
                         }
                     }
                 }
@@ -413,30 +437,27 @@ private fun SystemTile(
     }
 }
 
-/** A group's title, like the web sidebar's: tap it to fold the group away. */
+/** Space above each main folder's box, the same whether the group above it is open or folded. */
+private val GroupGap = 16.dp
+
+/** Space between a main folder's box and its first folder. */
+private val HeaderToRows = 4.dp
+
+/**
+ * A group's title, like the web sidebar's: tap it to fold the group away. It sits in a square box,
+ * outlined on all four sides, inset like the rows under it, with the same padding all round.
+ */
 @Composable
 private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: () -> Unit) {
     val turn by animateFloatAsState(if (open) 90f else 0f, label = "section-caret")
     val colors = MaterialTheme.colorScheme
-    val line = colors.outlineVariant
-    // A main folder (one of the web app's groups): its name on the left, the count and the caret
-    // at the far right, and a hairline under it. No panel and no box around it.
     Row(
         Modifier
             .fillMaxWidth()
-            // Room above each main folder so the groups read as separate blocks.
-            .padding(top = 26.dp)
+            .padding(start = 20.dp, end = 20.dp, top = GroupGap)
+            .border(1.dp, colors.outlineVariant, RectangleShape)
             .clickable(onClick = onToggle)
-            .drawBehind {
-                val stroke = 1.dp.toPx()
-                drawLine(
-                    line,
-                    start = Offset(20.dp.toPx(), size.height - stroke / 2),
-                    end = Offset(size.width - 20.dp.toPx(), size.height - stroke / 2),
-                    strokeWidth = stroke,
-                )
-            }
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 7.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -454,6 +475,59 @@ private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: ()
             tint = colors.onSurfaceVariant,
             modifier = Modifier.size(16.dp).rotate(turn),
         )
+    }
+}
+
+/**
+ * Shows or hides content by shrinking the space it takes while it fades, so the rows below close
+ * up exactly as fast as it goes, and it is gone by the time they arrive. Clipped, so nothing
+ * draws over the rows below on the way out. Critically damped: no bounce at the end.
+ */
+@Composable
+private fun Fold(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically(FoldSize, expandFrom = Alignment.Top, clip = true) + fadeIn(FoldFadeIn),
+        exit = shrinkVertically(FoldSize, shrinkTowards = Alignment.Top, clip = true) + fadeOut(FoldFadeOut),
+    ) {
+        content()
+    }
+}
+
+private val FoldSize = spring(dampingRatio = 1f, stiffness = 700f, visibilityThreshold = IntSize.VisibilityThreshold)
+private val FoldFadeIn = spring<Float>(dampingRatio = 1f, stiffness = 500f)
+// Out a little faster than the space closes, so the rows have faded before the row below reaches them.
+private val FoldFadeOut = spring<Float>(dampingRatio = 1f, stiffness = 1400f)
+
+/** A folder and, under it, the folders nested in it, which fold away with it. */
+@Composable
+private fun Branch(
+    branch: CollectionBranch,
+    expanded: Set<Long>,
+    onToggle: (CollectionNode, expanded: Boolean) -> Unit,
+    onOpen: (CollectionNode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val node = branch.node
+    val open = node.collection.id in expanded
+    Column(modifier) {
+        CollectionRow(
+            node = node,
+            expanded = open,
+            onToggle = { onToggle(node, open) },
+            onClick = { onOpen(node) },
+        )
+        if (branch.children.isNotEmpty()) {
+            Fold(visible = open) {
+                Column {
+                    branch.children.forEach { child ->
+                        key(child.node.collection.id) {
+                            Branch(child, expanded, onToggle, onOpen)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -577,8 +651,8 @@ private fun TrashRow(count: Int, onClick: () -> Unit) {
  */
 @Composable
 private fun RecentCarousel(items: List<Raindrop>, onOpen: (Long) -> Unit) {
-    // Extra room underneath keeps the carousel apart from the first main folder.
-    Column(Modifier.padding(top = 24.dp, bottom = 14.dp)) {
+    // No extra room underneath: the first main folder keeps the same gap above it as every other.
+    Column(Modifier.padding(top = 24.dp)) {
         MetaText("Recently saved", modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
         val carousel = rememberCarouselState { items.size }
         HorizontalMultiBrowseCarousel(

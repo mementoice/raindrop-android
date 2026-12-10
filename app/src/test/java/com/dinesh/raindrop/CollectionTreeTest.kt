@@ -3,6 +3,8 @@ package com.dinesh.raindrop
 import com.dinesh.raindrop.data.model.Collection
 import com.dinesh.raindrop.data.model.CollectionGroup
 import com.dinesh.raindrop.data.model.Ref
+import com.dinesh.raindrop.ui.components.CollectionBranch
+import com.dinesh.raindrop.ui.components.toBranches
 import com.dinesh.raindrop.ui.components.toSections
 import com.dinesh.raindrop.ui.components.toTree
 import com.dinesh.raindrop.ui.components.visible
@@ -26,6 +28,16 @@ class CollectionTreeTest {
             tree.map { it.collection.title to it.depth },
         )
         assertEquals(listOf(true, true, false, false, false, false), tree.map { it.hasChildren })
+    }
+
+    @Test fun `branches nest children under their parent`() {
+        val branches = collections.toTree().toBranches()
+        fun CollectionBranch.shape(): String =
+            node.collection.id.toString() + children.joinToString("", "(", ")") { it.shape() }.takeIf { children.isNotEmpty() }.orEmpty()
+        assertEquals(listOf("1(2(4)3)", "5", "6"), branches.map { it.shape() })
+        // Every node comes out exactly once.
+        fun CollectionBranch.count(): Int = 1 + children.sumOf { it.count() }
+        assertEquals(collections.size, branches.sumOf { it.count() })
     }
 
     @Test fun `collapsed branches are hidden`() {

@@ -70,7 +70,10 @@ import com.dinesh.raindrop.ui.components.BookmarkRow
 import com.dinesh.raindrop.ui.components.EmptyState
 import com.dinesh.raindrop.ui.components.FilterToggle
 import com.dinesh.raindrop.ui.components.MetaText
+import com.dinesh.raindrop.ui.components.FrostedHeader
 import com.dinesh.raindrop.ui.components.ScreenTopBar
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -167,13 +170,12 @@ fun BookmarkListScreen(
         }
     }
 
-    val motion = MaterialTheme.motionScheme
-    val lift by animateFloatAsState(if (scrolled) 1f else 0f, motion.defaultEffectsSpec(), label = "tabs-lift")
-    val colors = MaterialTheme.colorScheme
+    val headerHaze = rememberHazeState()
 
     Scaffold(
         topBar = {
-            Column {
+            // The bar and the type tabs share one sheet of frosted glass.
+            FrostedHeader(headerHaze, lifted = listStates[pager.currentPage].canScrollBackward) {
                 ScreenTopBar(
                     title = title,
                     scrolled = scrolled,
@@ -211,7 +213,6 @@ fun BookmarkListScreen(
                     selected = pager.targetPage,
                     allTotal = allState.total.takeIf { allState.loaded },
                     onSelect = { index -> scope.launch { pager.animateScrollToPage(index) } },
-                    modifier = Modifier.background(lerp(colors.surface, colors.surfaceContainer, lift)),
                 )
             }
         },
@@ -232,7 +233,8 @@ fun BookmarkListScreen(
     ) { padding ->
         HorizontalPager(
             state = pager,
-            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            // Full height: each page's rows scroll on up behind the frosted header.
+            modifier = Modifier.fillMaxSize().hazeSource(headerHaze),
             key = { TypeTabs[it]?.name ?: "all" },
         ) { page ->
             val type = TypeTabs[page]
@@ -247,7 +249,11 @@ fun BookmarkListScreen(
                 listState = listStates[page],
                 columns = if (cards.size == CardSize.Grid) 2 else 1,
                 // Edge to edge: rows run on behind the gesture area and stop clear of the FAB.
-                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 112.dp),
+                contentPadding = PaddingValues(
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + 112.dp,
+                ),
+                refreshIndicatorPadding = padding.calculateTopPadding(),
                 header = {
                     item(key = "count", contentType = "header") {
                         val noun = type?.plural?.lowercase() ?: "links"

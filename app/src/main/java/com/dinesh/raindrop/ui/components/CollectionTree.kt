@@ -50,6 +50,32 @@ fun List<CollectionNode>.visible(expanded: Set<Long>): List<CollectionNode> {
     return out
 }
 
+/** A collection with the collections nested under it, for drawing a branch that folds as one. */
+data class CollectionBranch(
+    val node: CollectionNode,
+    val children: List<CollectionBranch>,
+)
+
+/**
+ * Turns the flat, depth-first node list back into nested branches: each node owns every node
+ * after it that sits deeper, up to the next node at its own depth or shallower.
+ */
+fun List<CollectionNode>.toBranches(): List<CollectionBranch> {
+    var i = 0
+    fun take(depth: Int): List<CollectionBranch> {
+        val out = mutableListOf<CollectionBranch>()
+        while (i < size && this[i].depth >= depth) {
+            val node = this[i++]
+            out += CollectionBranch(node, take(node.depth + 1))
+        }
+        return out
+    }
+    val roots = mutableListOf<CollectionBranch>()
+    // A list that starts deeper than 0 still comes out whole: each run is taken from its own depth.
+    while (i < size) roots += take(this[i].depth)
+    return roots
+}
+
 /** One sidebar group: its title and its collections as a tree. */
 data class CollectionSection(
     val title: String,

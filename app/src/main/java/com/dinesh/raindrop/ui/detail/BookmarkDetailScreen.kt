@@ -2,6 +2,9 @@
 
 package com.dinesh.raindrop.ui.detail
 
+import com.dinesh.raindrop.ui.components.FrostedHeader
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.icons.Ph
 import android.content.Intent
@@ -237,39 +240,44 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
         }
     }
 
+    val headerHaze = rememberHazeState()
+    val lifted by remember { derivedStateOf { scroll.value > 0 } }
+
     Scaffold(
         topBar = {
-            ScreenTopBar(
-                title = state.saved?.title.orEmpty(),
-                scrolled = scrolled,
-                onBack = onBack,
-                actions = {
-                    val saved = state.saved ?: return@ScreenTopBar
-                    IconButton(modifier = Modifier.pressHaptic(), onClick = {
-                        val send = Intent(Intent.ACTION_SEND)
-                            .setType("text/plain")
-                            .putExtra(Intent.EXTRA_SUBJECT, saved.title)
-                            .putExtra(Intent.EXTRA_TEXT, saved.link)
-                        context.startActivity(Intent.createChooser(send, null))
-                    }) {
-                        Icon(Ph.ShareNetwork, contentDescription = "Share")
-                    }
-                    Box {
-                        IconButton(onClick = { menu = true }, modifier = Modifier.pressHaptic()) {
-                            Icon(Ph.DotsThreeVertical, contentDescription = "More")
+            FrostedHeader(headerHaze, lifted = lifted) {
+                ScreenTopBar(
+                    title = state.saved?.title.orEmpty(),
+                    scrolled = scrolled,
+                    onBack = onBack,
+                    actions = {
+                        val saved = state.saved ?: return@ScreenTopBar
+                        IconButton(modifier = Modifier.pressHaptic(), onClick = {
+                            val send = Intent(Intent.ACTION_SEND)
+                                .setType("text/plain")
+                                .putExtra(Intent.EXTRA_SUBJECT, saved.title)
+                                .putExtra(Intent.EXTRA_TEXT, saved.link)
+                            context.startActivity(Intent.createChooser(send, null))
+                        }) {
+                            Icon(Ph.ShareNetwork, contentDescription = "Share")
                         }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(if (state.inTrash) "Delete for good" else "Move to Trash") },
-                                leadingIcon = {
-                                    Icon(if (state.inTrash) Ph.TrashSimple else Ph.Trash, null)
-                                },
-                                onClick = { menu = false; confirmDelete = true },
-                            )
+                        Box {
+                            IconButton(onClick = { menu = true }, modifier = Modifier.pressHaptic()) {
+                                Icon(Ph.DotsThreeVertical, contentDescription = "More")
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(if (state.inTrash) "Delete for good" else "Move to Trash") },
+                                    leadingIcon = {
+                                        Icon(if (state.inTrash) Ph.TrashSimple else Ph.Trash, null)
+                                    },
+                                    onClick = { menu = false; confirmDelete = true },
+                                )
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
@@ -295,9 +303,11 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
 
         Column(
             Modifier
-                .padding(padding)
                 .fillMaxSize()
+                // The page scrolls on up behind the frosted header; it starts just below it.
+                .hazeSource(headerHaze)
                 .verticalScroll(scroll)
+                .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 32.dp),
         ) {
