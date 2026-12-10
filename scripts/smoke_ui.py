@@ -98,7 +98,16 @@ def step(name):
     if not alive():
         print(f"::error title=App crashed::The app stopped during step {step_no}: {name}")
         sys.exit(1)
-    print(f"ok {step_no} {name}")
+    print(f"ok {step_no} {name}  [{memory()}]")
+
+
+def memory():
+    """The app's memory and what the phone has left, to spot a leak or a starved emulator."""
+    pss = re.search(r"TOTAL PSS:\s+(\d+)", adb("shell", "dumpsys", "meminfo", PKG))
+    free = re.search(r"MemAvailable:\s+(\d+)", adb("shell", "cat", "/proc/meminfo"))
+    total = re.search(r"MemTotal:\s+(\d+)", adb("shell", "cat", "/proc/meminfo"))
+    mb = lambda m: f"{int(m.group(1)) // 1024}MB" if m else "?"
+    return f"app {mb(pss)}, phone free {mb(free)} of {mb(total)}"
 
 
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/com.dinesh.raindrop.MainActivity")
