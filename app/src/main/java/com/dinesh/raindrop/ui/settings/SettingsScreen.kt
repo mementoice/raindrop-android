@@ -5,8 +5,8 @@ package com.dinesh.raindrop.ui.settings
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.fillMaxSize
 import com.dinesh.raindrop.ui.components.FrostedHeader
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import com.dinesh.raindrop.ui.components.frostSource
+import com.dinesh.raindrop.ui.components.rememberScreenFrost
 import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.foundation.background
@@ -125,11 +125,11 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
     var confirmSignOut by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
-    val headerHaze = rememberHazeState()
+    val frost = rememberScreenFrost()
 
     Scaffold(
         topBar = {
-            FrostedHeader(headerHaze, lifted = scroll.canScrollBackward) {
+            FrostedHeader(frost, lifted = scroll.canScrollBackward) {
                 TopAppBar(
                     title = { Text("Settings") },
                     // The frosted glass behind is the bar's background.
@@ -152,7 +152,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
         Column(
             Modifier
                 .fillMaxSize()
-                .hazeSource(headerHaze)
+                .frostSource(frost)
                 .verticalScroll(scroll)
                 .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()),
         ) {

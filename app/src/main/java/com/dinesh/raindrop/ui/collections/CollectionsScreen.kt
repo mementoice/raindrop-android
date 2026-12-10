@@ -79,9 +79,9 @@ import com.dinesh.raindrop.ui.components.Cover
 import com.dinesh.raindrop.ui.components.RefreshBox
 import com.dinesh.raindrop.ui.components.MetaText
 import com.dinesh.raindrop.ui.components.FrostedHeader
+import com.dinesh.raindrop.ui.components.frostSource
+import com.dinesh.raindrop.ui.components.rememberScreenFrost
 import com.dinesh.raindrop.ui.components.ScreenTopBar
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
 import com.dinesh.raindrop.ui.components.CollectionSection
 import com.dinesh.raindrop.ui.components.toSections
@@ -222,11 +222,11 @@ fun CollectionsScreen(
     val listState = rememberLazyListState()
     val scrolled by listState.rememberScrolledPastHeader()
     val haptics = LocalHapticFeedback.current
-    val headerHaze = rememberHazeState()
+    val frost = rememberScreenFrost()
 
     Scaffold(
         topBar = {
-            FrostedHeader(headerHaze, lifted = listState.canScrollBackward) {
+            FrostedHeader(frost, lifted = listState.canScrollBackward) {
                 ScreenTopBar(
                     title = "Collections",
                     scrolled = scrolled,
@@ -261,7 +261,7 @@ fun CollectionsScreen(
                 vm.refresh()
             },
             // Full height, under the frosted header too: the rows scroll on up behind it.
-            modifier = Modifier.fillMaxSize().hazeSource(headerHaze),
+            modifier = Modifier.fillMaxSize().frostSource(frost),
             indicatorTopPadding = padding.calculateTopPadding(),
         ) {
             LazyColumn(

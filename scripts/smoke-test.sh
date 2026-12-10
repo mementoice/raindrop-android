@@ -16,8 +16,24 @@ if ! adb install "$APK" > "$OUT/install.txt" 2>&1; then
   exit 1
 fi
 
+# Stream the log while the walk runs: if the phone itself restarts, `logcat -d` afterwards comes
+# back empty, but the stream keeps everything up to the moment it went down.
+adb logcat -v threadtime -b main,system,crash > "$OUT/logcat-stream.txt" 2>&1 &
+logpid=$!
+
 python3 scripts/smoke_ui.py "$PKG" "$OUT" "$MODE"
 status=$?
+kill "$logpid" 2> /dev/null
+
+if [ "$status" -ne 0 ]; then
+  # Logs can't always be downloaded, so put what matters on the job's own log.
+  echo "::group::Why it stopped ($MODE)"
+  grep -E "FATAL|Fatal signal|F DEBUG|beginning of crash|ANR in|SurfaceFlinger.*(abort|crash|died)|system_server|Watchdog|died|lowmemorykiller|E OpenGLRenderer|E RenderThread|Process .* has died|Start proc|$PKG" \
+    "$OUT/logcat-stream.txt" | tail -n 120
+  echo "--- last lines ---"
+  tail -n 60 "$OUT/logcat-stream.txt"
+  echo "::endgroup::"
+fi
 
 adb logcat -d > "$OUT/logcat.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then

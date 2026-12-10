@@ -41,9 +41,9 @@ import com.dinesh.raindrop.ui.components.Loading
 import com.dinesh.raindrop.ui.components.MetaText
 import com.dinesh.raindrop.ui.components.RefreshBox
 import com.dinesh.raindrop.ui.components.FrostedHeader
+import com.dinesh.raindrop.ui.components.frostSource
+import com.dinesh.raindrop.ui.components.rememberScreenFrost
 import com.dinesh.raindrop.ui.components.ScreenTopBar
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
 import com.dinesh.raindrop.ui.navigation.LocalFloatingBarClearance
 import kotlinx.coroutines.CancellationException
@@ -101,10 +101,10 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
     val scrolled by listState.rememberScrolledPastHeader()
     val haptics = LocalHapticFeedback.current
 
-    val headerHaze = rememberHazeState()
+    val frost = rememberScreenFrost()
 
     Scaffold(
-        topBar = { FrostedHeader(headerHaze, lifted = listState.canScrollBackward) { ScreenTopBar(title = "Tags", scrolled = scrolled) } },
+        topBar = { FrostedHeader(frost, lifted = listState.canScrollBackward) { ScreenTopBar(title = "Tags", scrolled = scrolled) } },
     ) { padding ->
         RefreshBox(
             isRefreshing = state.refreshing && state.loaded,
@@ -112,7 +112,7 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
                 haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                 vm.refresh()
             },
-            modifier = Modifier.fillMaxSize().hazeSource(headerHaze),
+            modifier = Modifier.fillMaxSize().frostSource(frost),
             indicatorTopPadding = padding.calculateTopPadding(),
         ) {
             LazyColumn(

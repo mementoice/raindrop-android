@@ -3,8 +3,8 @@
 package com.dinesh.raindrop.ui.detail
 
 import com.dinesh.raindrop.ui.components.FrostedHeader
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import com.dinesh.raindrop.ui.components.frostSource
+import com.dinesh.raindrop.ui.components.rememberScreenFrost
 import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.icons.Ph
 import android.content.Intent
@@ -240,12 +240,12 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
         }
     }
 
-    val headerHaze = rememberHazeState()
+    val frost = rememberScreenFrost()
     val lifted by remember { derivedStateOf { scroll.value > 0 } }
 
     Scaffold(
         topBar = {
-            FrostedHeader(headerHaze, lifted = lifted) {
+            FrostedHeader(frost, lifted = lifted) {
                 ScreenTopBar(
                     title = state.saved?.title.orEmpty(),
                     scrolled = scrolled,
@@ -305,7 +305,7 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
             Modifier
                 .fillMaxSize()
                 // The page scrolls on up behind the frosted header; it starts just below it.
-                .hazeSource(headerHaze)
+                .frostSource(frost)
                 .verticalScroll(scroll)
                 .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
                 .padding(horizontal = 20.dp)

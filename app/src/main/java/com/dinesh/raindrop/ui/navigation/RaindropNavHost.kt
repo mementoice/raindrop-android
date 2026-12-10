@@ -52,7 +52,7 @@ import com.dinesh.raindrop.ui.search.SearchScreen
 import com.dinesh.raindrop.ui.settings.SettingsScreen
 import com.dinesh.raindrop.ui.signin.SignInScreen
 import com.dinesh.raindrop.ui.tags.TagsScreen
-import dev.chrisbanes.haze.hazeSource
+import com.dinesh.raindrop.ui.components.LocalScreenHaze
 import dev.chrisbanes.haze.rememberHazeState
 import kotlin.reflect.KClass
 
@@ -115,15 +115,17 @@ fun RaindropNavHost(
 
     val selectedTab = tabs.indexOfFirst { tab -> destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true }
 
-    // What the floating bar frosts: everything the screens draw.
+    // The glass: each screen marks its own scrolling content as a source on it. The floating bar
+    // frosts them all; each screen's header frosts only its own.
     val hazeState = rememberHazeState()
 
     // No Scaffold here: each screen draws edge to edge with its own insets, and the floating bar
     // sits on top, so lists scroll behind it, blurred.
     Box(Modifier.fillMaxSize()) {
-        SharedTransitionLayout(Modifier.fillMaxSize().hazeSource(hazeState)) {
+        SharedTransitionLayout(Modifier.fillMaxSize()) {
             CompositionLocalProvider(
                 LocalSharedTransitionScope provides this,
+                LocalScreenHaze provides hazeState,
                 LocalFloatingBarClearance provides FloatingBarClearance,
             ) {
                 NavHost(

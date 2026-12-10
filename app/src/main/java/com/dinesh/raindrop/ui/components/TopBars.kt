@@ -25,6 +25,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -36,7 +37,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dinesh.raindrop.ui.theme.LocalRaindropExtras
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -47,13 +51,36 @@ fun LazyListState.rememberScrolledPastHeader(): State<Boolean> = remember(this) 
     derivedStateOf { firstVisibleItemIndex > 0 }
 }
 
+/**
+ * The one sheet of glass state the whole app frosts with, provided by the NavHost. Each screen
+ * marks its own scrolling content as a source under its own key; the floating nav bar blurs every
+ * source, and a screen's header blurs only its own screen's. No source sits inside another.
+ */
+val LocalScreenHaze = staticCompositionLocalOf<HazeState?> { null }
+
+/** One screen's part of the glass: its source key, and a header selection of only that source. */
+@Stable
+class ScreenFrost internal constructor(val state: HazeState, val key: Any) {
+    val selection: HazeSourceSelection = HazeSourceSelection.All.where { it.key === key }
+}
+
+/** This screen's frost. Outside the NavHost (the share sheet, previews) it gets glass of its own. */
+@Composable
+fun rememberScreenFrost(): ScreenFrost {
+    val state = LocalScreenHaze.current ?: rememberHazeState()
+    return remember(state) { ScreenFrost(state, Any()) }
+}
+
+/** Marks a screen's scrolling content as what its header (and the nav bar) blur. */
+fun Modifier.frostSource(frost: ScreenFrost): Modifier = hazeSource(frost.state, key = frost.key)
+
 /** True inside [FrostedHeader]: the bars there leave their background to the frost. */
 private val LocalFrostedHeader = staticCompositionLocalOf { false }
 
 /**
  * The top of a screen as frosted glass, the same glass as the floating nav bar: the list scrolls
  * on underneath it and shows through, blurred. Give the screen's scrolling content
- * `Modifier.hazeSource(hazeState)` and pad its top by the Scaffold's top padding, so it starts
+ * `Modifier.frostSource(frost)` and pad its top by the Scaffold's top padding, so it starts
  * below the header but can run up behind it.
  *
  * At the top of the list the header is the plain page colour, as before; once the list has
@@ -62,7 +89,7 @@ private val LocalFrostedHeader = staticCompositionLocalOf { false }
  */
 @Composable
 fun FrostedHeader(
-    hazeState: HazeState,
+    frost: ScreenFrost,
     /** True once anything has scrolled up under the header. */
     lifted: Boolean,
     modifier: Modifier = Modifier,
@@ -89,7 +116,7 @@ fun FrostedHeader(
             noiseFactor(0.08f * l)
         }
     }
-    Column(modifier.fillMaxWidth().hazeBlur(input = HazeInput.Sources(hazeState), style = style)) {
+    Column(modifier.fillMaxWidth().hazeBlur(input = HazeInput.Sources(frost.state, selection = frost.selection), style = style)) {
         CompositionLocalProvider(LocalFrostedHeader provides true) { content() }
     }
 }

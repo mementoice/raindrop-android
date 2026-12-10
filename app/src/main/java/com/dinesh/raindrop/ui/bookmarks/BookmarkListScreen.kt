@@ -71,9 +71,9 @@ import com.dinesh.raindrop.ui.components.EmptyState
 import com.dinesh.raindrop.ui.components.FilterToggle
 import com.dinesh.raindrop.ui.components.MetaText
 import com.dinesh.raindrop.ui.components.FrostedHeader
+import com.dinesh.raindrop.ui.components.frostSource
+import com.dinesh.raindrop.ui.components.rememberScreenFrost
 import com.dinesh.raindrop.ui.components.ScreenTopBar
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import com.dinesh.raindrop.ui.components.rememberScrolledPastHeader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -170,12 +170,12 @@ fun BookmarkListScreen(
         }
     }
 
-    val headerHaze = rememberHazeState()
+    val frost = rememberScreenFrost()
 
     Scaffold(
         topBar = {
             // The bar and the type tabs share one sheet of frosted glass.
-            FrostedHeader(headerHaze, lifted = listStates[pager.currentPage].canScrollBackward) {
+            FrostedHeader(frost, lifted = listStates[pager.currentPage].canScrollBackward) {
                 ScreenTopBar(
                     title = title,
                     scrolled = scrolled,
@@ -234,7 +234,7 @@ fun BookmarkListScreen(
         HorizontalPager(
             state = pager,
             // Full height: each page's rows scroll on up behind the frosted header.
-            modifier = Modifier.fillMaxSize().hazeSource(headerHaze),
+            modifier = Modifier.fillMaxSize().frostSource(frost),
             key = { TypeTabs[it]?.name ?: "all" },
         ) { page ->
             val type = TypeTabs[page]
