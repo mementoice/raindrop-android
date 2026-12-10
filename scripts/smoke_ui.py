@@ -30,8 +30,13 @@ def alive():
     return adb("shell", "pidof", PKG).strip() != ""
 
 
+last_dump = ""
+
+
 def nodes():
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+    global last_dump
+    r = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], capture_output=True, text=True)
+    last_dump = (r.stdout + r.stderr).strip()
     xml = adb("shell", "cat", "/sdcard/ui.xml")
     try:
         return list(ET.fromstring(xml[xml.find("<"):]).iter("node"))
@@ -54,7 +59,29 @@ def find(text=None, cls=None, timeout=10):
                 continue
             return n
         time.sleep(1)
+    explain(text or cls)
     return None
+
+
+def frames():
+    m = re.search(r"Total frames rendered: (\d+)", adb("shell", "dumpsys", "gfxinfo", PKG))
+    return int(m.group(1)) if m else -1
+
+
+def explain(wanted):
+    """Puts on the job log why a screen couldn't be read: logs can't always be downloaded."""
+    before = frames()
+    time.sleep(2)
+    after = frames()
+    shown = [n.get("text") or n.get("content-desc") for n in nodes()]
+    print(f"::group::Couldn't find {wanted!r} ({LABEL})")
+    print(f"screen dump said: {last_dump}")
+    print(f"app frames drawn in 2s: {after - before} (from {before})")
+    print("app running:", alive())
+    print("on screen:", [t for t in shown if t][:40])
+    print(adb("shell", "dumpsys", "window", "displays").count("mCurrentFocus"), "focus lines;",
+          [l.strip() for l in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in l][:2])
+    print("::endgroup::")
 
 
 def tap(node):
