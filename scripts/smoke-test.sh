@@ -28,10 +28,18 @@ kill "$logpid" 2> /dev/null
 if [ "$status" -ne 0 ]; then
   # Logs can't always be downloaded, so put what matters on the job's own log.
   echo "::group::Why it stopped ($MODE)"
-  grep -E "FATAL|Fatal signal|F DEBUG|beginning of crash|ANR in|SurfaceFlinger.*(abort|crash|died)|system_server|Watchdog|died|lowmemorykiller|E OpenGLRenderer|E RenderThread|Process .* has died|Start proc|$PKG" \
-    "$OUT/logcat-stream.txt" | tail -n 120
-  echo "--- last lines ---"
-  tail -n 60 "$OUT/logcat-stream.txt"
+  log="$OUT/logcat-stream.txt"
+  echo "--- crash lines ---"
+  grep -E "beginning of crash|Fatal signal|F DEBUG|FATAL|ANR in|Watchdog:|WATCHDOG|lowmemorykiller|Process $PKG .* has died|Killing [0-9]+:$PKG|SurfaceFlinger.*(abort|fatal)|libc +: " "$log" | head -n 80
+  # If Android itself restarted, show what happened just before it came back up.
+  restart=$(grep -n -m1 -E "Entered the Android system server|SystemServerTiming: InitBeforeStartServices" "$log" | cut -d: -f1)
+  if [ -n "$restart" ]; then
+    echo "--- the 150 lines before Android restarted (line $restart) ---"
+    head -n "$((restart - 1))" "$log" | grep -v ApkAssets | tail -n 150
+  else
+    echo "--- last lines ---"
+    tail -n 80 "$log"
+  fi
   echo "::endgroup::"
 fi
 
