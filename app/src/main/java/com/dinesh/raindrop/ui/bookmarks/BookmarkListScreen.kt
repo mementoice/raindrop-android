@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -164,9 +165,19 @@ fun BookmarkListScreen(
     val allVm = listViewModel(collectionId, tag, null, sort)
     val allState by allVm.bookmarks.collectAsStateWithLifecycle()
 
+    // One tick per move between tabs. The target page flips back and forth during a swipe (once
+    // the finger passes the threshold, and again as the page springs into place), which gave two
+    // ticks; the settled page changes once, when the swipe lands. A tap ticks at the tap instead,
+    // so it isn't late, and its landing stays quiet.
+    var tappedPage by remember { mutableIntStateOf(-1) }
     LaunchedEffect(pager) {
-        snapshotFlow { pager.targetPage }.drop(1).collect {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        snapshotFlow { pager.settledPage }.drop(1).collect { page ->
+            if (page == tappedPage) {
+                tappedPage = -1
+            } else {
+                tappedPage = -1
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
         }
     }
 
@@ -212,7 +223,13 @@ fun BookmarkListScreen(
                 TypeTabsRow(
                     selected = pager.targetPage,
                     allTotal = allState.total.takeIf { allState.loaded },
-                    onSelect = { index -> scope.launch { pager.animateScrollToPage(index) } },
+                    onSelect = { index ->
+                        if (index != pager.settledPage) {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            tappedPage = index
+                        }
+                        scope.launch { pager.animateScrollToPage(index) }
+                    },
                 )
             }
         },

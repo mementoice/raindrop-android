@@ -1,5 +1,8 @@
 package com.dinesh.raindrop.ui.collections
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import com.dinesh.raindrop.ui.icons.Ph
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
@@ -349,8 +352,11 @@ fun CollectionsScreen(
                     // shrinks every one of them at once, on the same spring.
                     val branches = section.nodes.toBranches()
                     branches.forEachIndexed { position, branch ->
+                        val last = position == branches.lastIndex
                         item(key = branch.node.collection.id, contentType = "branch") {
                             Fold(visible = open) {
+                                // Open, the group's box runs on down around all of its folders:
+                                // each folder draws the box's two sides, the last one its bottom.
                                 Branch(
                                     branch = branch,
                                     expanded = state.expanded,
@@ -361,8 +367,16 @@ fun CollectionsScreen(
                                         vm.toggle(node.collection.id)
                                     },
                                     onOpen = { node -> onOpenCollection(node.collection.id, node.collection.title) },
-                                    // The first folder keeps a small, even gap from the group's box.
-                                    modifier = if (position == 0) Modifier.padding(top = HeaderToRows) else Modifier,
+                                    modifier = Modifier
+                                        .padding(horizontal = 20.dp)
+                                        .groupBoxSides(MaterialTheme.colorScheme.outlineVariant, bottom = last)
+                                        // Rows and their press ripple stay inside the lines.
+                                        .padding(horizontal = 1.dp)
+                                        .padding(
+                                            // A small, even gap under the title line and above the box's bottom.
+                                            top = if (position == 0) HeaderToRows else 0.dp,
+                                            bottom = if (last) HeaderToRows else 0.dp,
+                                        ),
                                 )
                             }
                         }
@@ -444,8 +458,21 @@ private val GroupGap = 16.dp
 private val HeaderToRows = 4.dp
 
 /**
+ * The left and right lines of a group's box, and its bottom line on the group's last folder, at
+ * the same weight as the title's box so they read as one square frame.
+ */
+private fun Modifier.groupBoxSides(color: Color, bottom: Boolean): Modifier = drawBehind {
+    val line = 1.dp.toPx()
+    drawRect(color, topLeft = Offset.Zero, size = Size(line, size.height))
+    drawRect(color, topLeft = Offset(size.width - line, 0f), size = Size(line, size.height))
+    if (bottom) drawRect(color, topLeft = Offset(0f, size.height - line), size = Size(size.width, line))
+}
+
+/**
  * A group's title, like the web sidebar's: tap it to fold the group away. It sits in a square box,
- * outlined on all four sides, inset like the rows under it, with the same padding all round.
+ * outlined on all four sides, inset like the rows under it, with the same padding all round. When
+ * the group is open the box carries on down around its folders, and this box's bottom line becomes
+ * the rule under the title.
  */
 @Composable
 private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: () -> Unit) {
@@ -551,7 +578,8 @@ private fun CollectionRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .heightIn(min = if (topLevel) 60.dp else 52.dp)
-            .padding(start = 8.dp, end = 20.dp),
+            // Inside the group's box: the count lines up with the title box's padding.
+            .padding(start = 4.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // One indent per level, each with a hairline that ties children to their parent.
@@ -659,9 +687,9 @@ private fun RecentCarousel(items: List<Raindrop>, onOpen: (Long) -> Unit) {
             state = carousel,
             preferredItemWidth = 220.dp,
             itemSpacing = 8.dp,
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            // Short, wide cards: half the height they had, so the folders start higher up.
-            modifier = Modifier.fillMaxWidth().height(98.dp),
+            // The margin sits outside the carousel, so cards stop 20dp short of both screen edges
+            // while they scroll, in line with the tiles and folders above and below them.
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(98.dp),
         ) { index ->
             // The list can shrink when fresh data replaces the offline copy.
             val raindrop = items.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
