@@ -28,7 +28,13 @@ fun ComponentActivity.RaindropActivityTheme(
     LaunchedEffect(dark) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
-            navigationBarStyle = SystemBarStyle.auto(LightScrim, DarkScrim) { dark },
+            // In dark mode nothing is drawn behind the system navigation either, so no see-through
+            // band shows under the floating nav bar. Light mode keeps the usual light scrim.
+            navigationBarStyle = if (dark) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.auto(LightScrim, DarkScrim) { false }
+            },
         )
     }
     RaindropTheme(appearance) {

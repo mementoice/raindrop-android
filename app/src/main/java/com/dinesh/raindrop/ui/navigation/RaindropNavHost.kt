@@ -11,13 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -204,33 +201,24 @@ fun RaindropNavHost(
             exit = slideOutVertically(spatial) { it } + fadeOut(effects),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            Box(contentAlignment = Alignment.BottomCenter) {
-                // A light fade under the frosted bar, so its edge doesn't cut rows off sharply.
-                val surface = MaterialTheme.colorScheme.surface
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface.copy(alpha = 0.35f)))),
-                )
-                FloatingNavBar(
-                    items = tabItems,
-                    selectedIndex = selectedTab,
-                    onSelect = { index ->
-                        val tab = tabs[index]
-                        navController.navigate(tab.route) {
-                            // Collections is always the root of the signed-in graph.
-                            popUpTo(CollectionsRoute) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    onAdd = {
-                        addInto = SystemCollection.UNSORTED
-                    },
-                    hazeState = hazeState,
-                    modifier = Modifier.padding(top = 24.dp),
-                )
-            }
+            // Nothing behind the bar but the screen itself: no fade or panel under it.
+            FloatingNavBar(
+                items = tabItems,
+                selectedIndex = selectedTab,
+                onSelect = { index ->
+                    val tab = tabs[index]
+                    navController.navigate(tab.route) {
+                        // Collections is always the root of the signed-in graph.
+                        popUpTo(CollectionsRoute) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                onAdd = {
+                    addInto = SystemCollection.UNSORTED
+                },
+                hazeState = hazeState,
+            )
         }
     }
 
