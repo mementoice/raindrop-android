@@ -53,6 +53,18 @@ import dev.chrisbanes.haze.rememberHazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.offset
+import dev.chrisbanes.haze.HazeProgressive
 import kotlin.math.roundToInt
 
 /** True once the list has scrolled past its first item, where each screen keeps its large title. */
@@ -88,19 +100,19 @@ fun Modifier.frostSource(frost: ScreenFrost): Modifier = hazeSource(frost.state,
 private val LocalFrostedHeader = staticCompositionLocalOf { false }
 
 /**
- * The top of a screen as frosted glass, the same glass as the floating nav bar: the list scrolls
- * on underneath it and shows through, blurred. Give the screen's scrolling content
- * `Modifier.frostSource(frost)` and pad its top by the Scaffold's top padding, so it starts
- * below the header but can run up behind it.
+ * The top of a screen as frosted glass, the way chat apps on iOS do it: the list scrolls on
+ * underneath and shows through, blurred and washed toward the page colour, and the buttons float
+ * on top as glass pills. Give the screen's scrolling content `Modifier.frostSource(frost)` and pad
+ * its top by the Scaffold's top padding, so it starts below the header but can run up behind it.
  *
- * At the top of the list the header is the plain page colour, as before; once the list has
- * scrolled under it, the nav bar's tint fades in on top of the blur. Android 12 and later blur;
- * older phones get a near-solid tint instead.
+ * The glass has no hard bottom line. The blur runs [HeaderFade] past the header's bottom edge and
+ * thins out there, both in strength and in how much it covers, so the list fades into it. That
+ * strip takes no layout space (the screen's content padding is the header without it) and catches
+ * no touches, and it only shows once something has scrolled under the header, so at rest the
+ * first row sits exactly where it did and nothing over it is blurred. At rest the glass is the
+ * page colour, so the header looks like the page itself until content moves under it.
  *
- * The glass doesn't stop at a hard line: it runs [HeaderFade] past the header's bottom edge and
- * thins out to clear there. That strip takes no layout space (the screen's content padding is
- * the header without it) and catches no touches, and it only shows once something has scrolled
- * under the header, so at rest the first row sits exactly where it did.
+ * Android 12 and later blur; older phones get a near-solid page colour instead.
  */
 @Composable
 fun FrostedHeader(
@@ -118,18 +130,23 @@ fun FrostedHeader(
     val colors = MaterialTheme.colorScheme
     val dark = LocalRaindropExtras.current.dark
     val surface = colors.surface
-    val container = colors.surfaceContainerHigh
     val fadePx = with(LocalDensity.current) { HeaderFade.toPx() }
+    // One instance, so the blur keeps its falloff shader from frame to frame.
+    val falloff = remember(fadePx) { HeaderBlurFalloff(fadePx) }
     // Remembered, because a Haze style compares by identity. It reads the lift as it animates, so
-    // the tint and the fading edge come in without recomposing anything.
-    val style = remember(surface, container, dark, lift, fadePx) {
+    // the fading edge comes in without recomposing anything.
+    val style = remember(surface, dark, lift, falloff, fadePx) {
         HazeBlurStyle {
             val l = lift.value
-            blurRadius(22.dp)
+            blurRadius(24.dp)
             backgroundColor(surface)
-            colorEffects(listOf(HazeColorEffect.tint(container.copy(alpha = (if (dark) 0.58f else 0.5f) * l))))
-            fallbackColorEffect(HazeColorEffect.tint(lerp(surface, container, l).copy(alpha = 0.96f)))
-            noiseFactor(0.08f * l)
+            // A wash of the page colour over the blur: frosted, not grey.
+            colorEffects(listOf(HazeColorEffect.tint(surface.copy(alpha = if (dark) 0.6f else 0.66f))))
+            fallbackColorEffect(HazeColorEffect.tint(surface.copy(alpha = 0.95f)))
+            noiseFactor(0.06f * l)
+            // Full blur through the header, easing off to none at the end of the fading strip.
+            progressive(falloff)
+            // And the strip itself only shows once something is under it.
             mask(HeaderFadeMask(fadePx, l))
         }
     }
@@ -150,7 +167,7 @@ fun FrostedHeader(
 }
 
 /** How far the header's glass runs past its bottom edge, thinning out to clear. */
-private val HeaderFade = 20.dp
+private val HeaderFade = 34.dp
 
 /**
  * The header glass at full strength down to the header's own bottom edge, then fading from
@@ -175,8 +192,81 @@ private class HeaderFadeMask(private val fadePx: Float, private val edge: Float)
 }
 
 /**
- * The bar above screens that carry their own large title in the content. The small
- * title fades in once the large one has scrolled away, and the bar lifts onto a container tone.
+ * How strong the blur is down the header: full over the bar itself, then easing to nothing across
+ * the fading strip, so the line where the glass ends can't be seen.
+ */
+@Suppress("FunctionName")
+private fun HeaderBlurFalloff(fadePx: Float): HazeProgressive = HazeProgressive.forShader { size ->
+    val height = size.height.coerceAtLeast(1f)
+    val start = ((height - fadePx) / height).coerceIn(0f, 1f)
+    val mid = start + (1f - start) * 0.5f
+    LinearGradientShader(
+        from = Offset(0f, 0f),
+        to = Offset(0f, height),
+        colors = listOf(Color.Black, Color.Black, Color.Black.copy(alpha = 0.45f), Color.Transparent),
+        colorStops = listOf(0f, start, mid, 1f),
+    )
+}
+
+/**
+ * A light sheet of glass for controls that float on the header: a pale fill and a thin rim that
+ * is brighter along the top, as if lit from above.
+ */
+@Composable
+private fun Modifier.glassControl(shape: Shape): Modifier {
+    val dark = LocalRaindropExtras.current.dark
+    val fill = if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.6f)
+    val rim = remember(dark) {
+        Brush.verticalGradient(
+            if (dark) listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f))
+            else listOf(Color.White.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.08f)),
+        )
+    }
+    return this
+        .clip(shape)
+        .background(fill, shape)
+        .border(0.75.dp, rim, shape)
+}
+
+/** The back arrow as a round glass button. */
+@Composable
+fun GlassBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.padding(start = 8.dp).glassControl(CircleShape), contentAlignment = Alignment.Center) {
+        IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
+            Icon(Ph.ArrowLeft, contentDescription = "Back")
+        }
+    }
+}
+
+/**
+ * A bar's action buttons grouped in one glass pill. With no visible buttons in it (a screen still
+ * loading), the pill takes no space and draws nothing.
+ */
+@Composable
+fun GlassActions(modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier
+            .padding(end = 8.dp)
+            .glassControl(CircleShape)
+            // The pill's inner margin, dropped entirely when the row has nothing to show.
+            .layout { measurable, constraints ->
+                val pad = 4.dp.roundToPx()
+                val placeable = measurable.measure(constraints.offset(horizontal = -2 * pad))
+                if (placeable.width == 0) {
+                    layout(0, 0) {}
+                } else {
+                    layout(placeable.width + 2 * pad, placeable.height) { placeable.place(pad, 0) }
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        content = actions,
+    )
+}
+
+/**
+ * The bar above a screen. The back arrow floats as a round glass button and the actions share a
+ * glass pill; the title sits straight on the frost between them. Screens that carry their own
+ * large title in the content show a small title only once the large one has scrolled away.
  */
 @Composable
 fun ScreenTopBar(
@@ -184,7 +274,7 @@ fun ScreenTopBar(
     scrolled: Boolean,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    // The home screen keeps its page title in the bar, beside the actions, all the time.
+    // Pages that keep their title in the bar, beside the actions, all the time.
     pinnedTitle: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -214,19 +304,15 @@ fun ScreenTopBar(
             }
         },
         navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
-                    Icon(Ph.ArrowLeft, contentDescription = "Back")
-                }
-            }
+            if (onBack != null) GlassBackButton(onBack)
         },
-        actions = actions,
+        actions = { GlassActions(actions = actions) },
         colors = TopAppBarDefaults.topAppBarColors(
             // Inside a frosted header the glass behind is the background.
             containerColor = if (frosted) Color.Transparent else lerp(colors.surface, colors.surfaceContainer, lift),
             scrolledContainerColor = if (frosted) Color.Transparent else colors.surfaceContainer,
-            navigationIconContentColor = colors.onSurfaceVariant,
-            actionIconContentColor = colors.onSurfaceVariant,
+            navigationIconContentColor = colors.onSurface,
+            actionIconContentColor = colors.onSurface,
         ),
     )
 }

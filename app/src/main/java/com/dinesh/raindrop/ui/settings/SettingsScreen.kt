@@ -31,7 +31,6 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -39,8 +38,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.toShape
@@ -76,9 +73,9 @@ import com.dinesh.raindrop.data.model.User
 import com.dinesh.raindrop.data.settings.DarkMode
 import com.dinesh.raindrop.data.settings.Palette
 import com.dinesh.raindrop.ui.common.formatBytes
-import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.common.toggle
 import com.dinesh.raindrop.ui.components.FrostedHeader
+import com.dinesh.raindrop.ui.components.ScreenTopBar
 import com.dinesh.raindrop.ui.components.MetaText
 import com.dinesh.raindrop.ui.components.frostSource
 import com.dinesh.raindrop.ui.components.rememberScreenFrost
@@ -141,22 +138,8 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
     Scaffold(
         topBar = {
             FrostedHeader(frost, lifted = scroll.canScrollBackward) {
-                TopAppBar(
-                    title = { Text("Settings", style = MaterialTheme.typography.headlineMedium) },
-                    // The frosted glass behind is the bar's background.
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent,
-                    ),
-                    navigationIcon = {
-                        // As a tab it has no back arrow; the floating bar moves between pages.
-                        if (onBack != null) {
-                            IconButton(onClick = onBack, modifier = Modifier.pressHaptic()) {
-                                Icon(Ph.ArrowLeft, contentDescription = "Back")
-                            }
-                        }
-                    },
-                )
+                // As a tab it has no back arrow; the floating bar moves between pages.
+                ScreenTopBar(title = "Settings", scrolled = true, onBack = onBack, pinnedTitle = true)
             }
         },
     ) { padding ->
