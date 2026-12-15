@@ -213,14 +213,19 @@ step("swipe-back")
 adb("shell", "input", "keyevent", "4")
 step("back-to-collections")
 
-# Search opens from the magnifier in the Collections top bar and has its own back arrow.
-search = find(text="Search")
+# Search opens from the search bar on the Collections page and has its own back arrow. Its field
+# takes focus on arrival, so typing works straight away, without a second tap.
+search = find(text="Search bookmarks")
 if search is not None:
     tap(search)
     step("search")
     box = find(cls="android.widget.EditText", timeout=5)
     if box is not None:
-        tap(box)
+        if box.get("focused") == "true":
+            print(f"::notice::search field focused on arrival ({LABEL})")
+        else:
+            print(f"::warning::search field not focused on arrival ({LABEL})")
+            tap(box)
         adb("shell", "input", "text", "design")
         step("search-results")
     adb("shell", "input", "keyevent", "111")  # Escape closes the keyboard

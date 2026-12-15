@@ -1,6 +1,17 @@
 package com.dinesh.raindrop.ui.collections
 
 import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.remember
+import com.dinesh.raindrop.ui.common.pressHaptic
+import java.text.NumberFormat
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import com.dinesh.raindrop.ui.icons.Ph
@@ -13,7 +24,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,8 +47,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -47,9 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -235,10 +241,7 @@ fun CollectionsScreen(
                     scrolled = scrolled,
                     pinnedTitle = true,
                     actions = {
-                        IconButton(onClick = onSearch) {
-                            Icon(Ph.MagnifyingGlass, contentDescription = "Search")
-                        }
-                        // Settings is a tab now; its old place flips between light and dark.
+                        // Search has its own bar on the page now; the light and dark switch stays here.
                         val dark = LocalRaindropExtras.current.dark
                         IconButton(
                             onClick = {
@@ -256,7 +259,7 @@ fun CollectionsScreen(
             }
         },
     ) { padding ->
-        // Adding lives on the floating bar now, so this screen has no FAB of its own.
+        // Adding lives on the floating bar, so this screen has no FAB of its own.
         RefreshBox(
             isRefreshing = state.refreshing && state.loaded,
             onRefresh = {
@@ -280,6 +283,9 @@ fun CollectionsScreen(
                 item(key = "header", contentType = "header") {
                     Header(state)
                 }
+                item(key = "search", contentType = "search") {
+                    SearchBar(onSearch)
+                }
                 val counts = state.counts
                 if (counts == null) {
                     if (state.error != null) {
@@ -302,32 +308,21 @@ fun CollectionsScreen(
                     }
                     return@LazyColumn
                 }
-                item(key = "system", contentType = "system") {
-                    Row(
-                        Modifier.padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        SystemTile(
-                            icon = Ph.Stack,
-                            label = "All",
-                            count = counts.all,
-                            title = "All bookmarks",
-                            onClick = { onOpenCollection(SystemCollection.ALL, "All bookmarks") },
-                            modifier = Modifier.weight(1f),
-                        )
-                        SystemTile(
-                            icon = Ph.Tray,
-                            label = "Inbox",
-                            count = counts.unsorted,
-                            title = "Unsorted",
-                            onClick = { onOpenCollection(SystemCollection.UNSORTED, "Unsorted") },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                item(key = "shelf", contentType = "shelf") {
+                    Shelf(counts, onOpenCollection)
                 }
                 if (state.recent.isNotEmpty()) {
                     item(key = "recent", contentType = "recent") {
-                        RecentCarousel(state.recent, onOpen = onOpenBookmark)
+                        RecentStrip(
+                            items = state.recent,
+                            onOpen = onOpenBookmark,
+                            onSeeAll = { onOpenCollection(SystemCollection.ALL, "All bookmarks") },
+                        )
+                    }
+                }
+                if (state.sections.isNotEmpty()) {
+                    item(key = "folders-label", contentType = "label") {
+                        SectionLabel("Folders", Modifier.padding(top = 28.dp, bottom = 2.dp))
                     }
                 }
                 state.sections.forEachIndexed { index, section ->
@@ -336,7 +331,8 @@ fun CollectionsScreen(
                     // inside its own item, so everything below follows it frame by frame instead
                     // of sliding up early on a spring of its own.
                     item(key = "section-$index", contentType = "section") {
-                        SectionHeader(
+                        GroupHeader(
+                            number = index + 1,
                             title = section.title,
                             count = section.topLevelCount,
                             open = open,
@@ -349,14 +345,12 @@ fun CollectionsScreen(
                         )
                     }
                     // One item per top-level folder, its whole subtree inside it. Folding the group
-                    // shrinks every one of them at once, on the same spring.
+                    // shrinks every one of them at once, on the same spring. The group's card is
+                    // drawn in pieces: the header is its top, each folder a slice, the foot its end.
                     val branches = section.nodes.toBranches()
                     branches.forEachIndexed { position, branch ->
-                        val last = position == branches.lastIndex
                         item(key = branch.node.collection.id, contentType = "branch") {
                             Fold(visible = open) {
-                                // Open, the group's box runs on down around all of its folders:
-                                // each folder draws the box's two sides, the last one its bottom.
                                 Branch(
                                     branch = branch,
                                     expanded = state.expanded,
@@ -368,18 +362,15 @@ fun CollectionsScreen(
                                     },
                                     onOpen = { node -> onOpenCollection(node.collection.id, node.collection.title) },
                                     modifier = Modifier
-                                        .padding(horizontal = 20.dp)
-                                        .groupBoxSides(MaterialTheme.colorScheme.outlineVariant, bottom = last)
-                                        // Rows and their press ripple stay inside the lines.
-                                        .padding(horizontal = 1.dp)
-                                        .padding(
-                                            // A small, even gap under the title line and above the box's bottom.
-                                            top = if (position == 0) HeaderToRows else 0.dp,
-                                            bottom = if (last) HeaderToRows else 0.dp,
-                                        ),
+                                        .groupSlice()
+                                        // A hairline between top-level folders, from where their names start.
+                                        .then(if (position > 0) Modifier.topRule(RowRuleInset) else Modifier),
                                 )
                             }
                         }
+                    }
+                    item(key = "section-foot-$index", contentType = "section-foot") {
+                        GroupFoot()
                     }
                 }
                 if (state.sections.isEmpty()) {
@@ -390,112 +381,295 @@ fun CollectionsScreen(
                         )
                     }
                 }
-                item(key = "trash", contentType = "collection") {
-                    TrashRow(counts.trash) { onOpenCollection(SystemCollection.TRASH, "Trash") }
+                item(key = "colophon", contentType = "status") {
+                    Colophon(state)
                 }
             }
         }
     }
 }
 
+private val Count: NumberFormat get() = NumberFormat.getIntegerInstance()
+
+private fun Int.grouped(): String = Count.format(this)
+
+/** The line under the title: how much there is, and how fresh this copy of it is. */
 @Composable
 private fun Header(state: CollectionsState) {
-    // The page title sits in the bar above, level with Search and Settings; this is the line under it.
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
-        val counts = state.counts
-        MetaText(
-            when {
-                counts == null -> "Loading"
-                state.syncedAt == null -> "${counts.all} links"
-                else -> "${counts.all} links · synced ${metaTime(state.syncedAt.toString())}"
-            },
-        )
-    }
+    val counts = state.counts
+    val folders = remember(state.sections) { state.sections.sumOf { it.nodes.size } }
+    MetaText(
+        when {
+            counts == null -> "Loading"
+            state.syncedAt == null -> "${counts.all.grouped()} links · $folders folders"
+            else -> "${counts.all.grouped()} links · $folders folders · synced ${metaTime(state.syncedAt.toString())}"
+        },
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+    )
 }
 
-/** A short count card: icon, name and count on one line. */
+/** Looks like a search field, opens Search, where the real field already has the keyboard up. */
 @Composable
-private fun SystemTile(
-    icon: ImageVector,
-    label: String,
-    count: Int,
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = MaterialTheme.shapes.large
-    Row(
-        modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(
-            title,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(count.toString(), style = MaterialTheme.typography.titleLarge)
-    }
-}
-
-/** Space above each main folder's box, the same whether the group above it is open or folded. */
-private val GroupGap = 16.dp
-
-/** Space between a main folder's box and its first folder. */
-private val HeaderToRows = 4.dp
-
-/**
- * The left and right lines of a group's box, and its bottom line on the group's last folder, at
- * the same weight as the title's box so they read as one square frame.
- */
-private fun Modifier.groupBoxSides(color: Color, bottom: Boolean): Modifier = drawBehind {
-    val line = 1.dp.toPx()
-    drawRect(color, topLeft = Offset.Zero, size = Size(line, size.height))
-    drawRect(color, topLeft = Offset(size.width - line, 0f), size = Size(line, size.height))
-    if (bottom) drawRect(color, topLeft = Offset(0f, size.height - line), size = Size(size.width, line))
-}
-
-/**
- * A group's title, like the web sidebar's: tap it to fold the group away. It sits in a square box,
- * outlined on all four sides, inset like the rows under it, with the same padding all round. When
- * the group is open the box carries on down around its folders, and this box's bottom line becomes
- * the rule under the title.
- */
-@Composable
-private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: () -> Unit) {
-    val turn by animateFloatAsState(if (open) 90f else 0f, label = "section-caret")
+private fun SearchBar(onSearch: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
+            .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = GroupGap)
-            .border(1.dp, colors.outlineVariant, RectangleShape)
-            .clickable(onClick = onToggle)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .height(50.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHigh)
+            .pressHaptic()
+            .clickable(onClickLabel = "Search", onClick = onSearch)
+            .padding(start = 18.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(Ph.MagnifyingGlass, contentDescription = null, tint = colors.onSurfaceVariant)
+        Text(
+            "Search bookmarks",
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        MetaText("Titles · notes · tags")
+    }
+}
+
+/**
+ * The three places every bookmark can be, side by side: All, Unsorted and Trash, each with its
+ * count set large. All gets the most room and the accent.
+ */
+@Composable
+private fun Shelf(counts: SystemCounts, onOpen: (id: Long, title: String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp).height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        ShelfTile(
+            icon = Ph.Stack,
+            title = "All bookmarks",
+            count = counts.all,
+            container = colors.primaryContainer,
+            content = colors.onPrimaryContainer,
+            onClick = { onOpen(SystemCollection.ALL, "All bookmarks") },
+            modifier = Modifier.weight(1.35f),
+        )
+        ShelfTile(
+            icon = Ph.Tray,
+            title = "Unsorted",
+            count = counts.unsorted,
+            container = colors.surfaceContainerLow,
+            content = colors.onSurface,
+            onClick = { onOpen(SystemCollection.UNSORTED, "Unsorted") },
+            // Something waiting to be filed gets a dot, the way an inbox would show it.
+            flag = counts.unsorted > 0,
+            modifier = Modifier.weight(1f),
+        )
+        ShelfTile(
+            icon = Ph.Trash,
+            title = "Trash",
+            count = counts.trash,
+            container = colors.surfaceContainerLow,
+            content = colors.onSurface,
+            onClick = { onOpen(SystemCollection.TRASH, "Trash") },
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun ShelfTile(
+    icon: ImageVector,
+    title: String,
+    count: Int,
+    container: Color,
+    content: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    flag: Boolean = false,
+) {
+    val shape = MaterialTheme.shapes.large
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier
+            .fillMaxHeight()
+            .clip(shape)
+            .background(container)
+            .clickable(onClickLabel = "Open $title", onClick = onClick)
+            .padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = content.copy(alpha = 0.8f), modifier = Modifier.size(20.dp))
+            Spacer(Modifier.weight(1f))
+            if (flag) Box(Modifier.size(7.dp).clip(CircleShape).background(colors.primary))
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(
+            count.grouped(),
+            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 23.sp, lineHeight = 26.sp),
+            color = content,
+            maxLines = 1,
+        )
         Text(
             title,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
+            style = MaterialTheme.typography.labelMedium,
+            color = content.copy(alpha = 0.72f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** A small label over a part of the page, in the machine type, with an optional action at the end. */
+@Composable
+private fun SectionLabel(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+    Row(
+        modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp).heightIn(min = 36.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MetaText(text, modifier = Modifier.weight(1f))
+        action?.invoke()
+    }
+}
+
+/**
+ * The newest bookmarks as a strip of small cards: the cover, then the title and where it is from,
+ * so each one can be recognised without opening it.
+ */
+@Composable
+private fun RecentStrip(items: List<Raindrop>, onOpen: (Long) -> Unit, onSeeAll: () -> Unit) {
+    Column(Modifier.padding(top = 22.dp)) {
+        SectionLabel("Recently saved") {
+            TextButton(onClick = onSeeAll) { Text("See all", style = MaterialTheme.typography.labelMedium) }
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(items, key = { it.id }, contentType = { "recent" }) { raindrop ->
+                RecentCard(raindrop, onClick = { onOpen(raindrop.id) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentCard(raindrop: Raindrop, onClick: () -> Unit) {
+    val shape = MaterialTheme.shapes.medium
+    Column(
+        Modifier
+            .width(RecentWidth)
+            .clip(shape)
+            .clickable(onClick = onClick)
+            .padding(bottom = 4.dp),
+    ) {
+        Cover(
+            url = raindrop.cover,
+            domain = raindrop.domain,
+            tint = CollectionTint.forCollection(raindrop.collection.id),
+            shape = shape,
+            letterSize = 28.sp,
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f),
+        )
+        Text(
+            raindrop.title.ifBlank { raindrop.domain },
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp, lineHeight = 18.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            // Two lines always, so cards with short titles keep the strip's edge level.
+            minLines = 2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 8.dp),
+        )
+        MetaText(
+            listOf(raindrop.domain, metaTime(raindrop.created)).filter { it.isNotBlank() }.joinToString(" · "),
+            modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 4.dp),
+        )
+    }
+}
+
+private val RecentWidth = 164.dp
+
+/** How far in from the screen edge each group's card sits. */
+private val CardInset = 16.dp
+
+/** The rounding of a group's card at its top and bottom. */
+private val CardCorner = 22.dp
+
+/** Where a top-level folder's name starts inside the card: caret slot, icon, gap. */
+private val RowRuleInset = 4.dp + 36.dp + 34.dp + 12.dp
+
+/** A middle slice of a group's card: inset like the rest of it and filled the same. */
+@Composable
+private fun Modifier.groupSlice(): Modifier =
+    padding(horizontal = CardInset).background(MaterialTheme.colorScheme.surfaceContainerLow)
+
+/** A hairline along the top edge, starting [start] in. */
+@Composable
+private fun Modifier.topRule(start: Dp): Modifier {
+    val color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+    return drawBehind {
+        val line = 1.dp.toPx()
+        drawRect(color, topLeft = Offset(start.toPx(), 0f), size = Size(size.width - start.toPx(), line))
+    }
+}
+
+/**
+ * A group's title, like the web sidebar's, as the top of its card: a chapter number, the name and
+ * how many folders it holds. Tap it to fold the group away; the card closes up to just this line.
+ */
+@Composable
+private fun GroupHeader(number: Int, title: String, count: Int, open: Boolean, onToggle: () -> Unit) {
+    val turn by animateFloatAsState(if (open) 90f else 0f, label = "section-caret")
+    val rule by animateFloatAsState(if (open) 1f else 0f, label = "section-rule")
+    val colors = MaterialTheme.colorScheme
+    val ruleColor = colors.outlineVariant
+    val shape = RoundedCornerShape(topStart = CardCorner, topEnd = CardCorner)
+    Row(
+        Modifier
+            .padding(start = CardInset, end = CardInset, top = GroupGap)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surfaceContainerLow)
+            // The rule under the title shows only while the group's folders are out.
+            .drawBehind {
+                val line = 1.dp.toPx()
+                val inset = 18.dp.toPx()
+                drawRect(
+                    ruleColor.copy(alpha = ruleColor.alpha * rule),
+                    topLeft = Offset(inset, size.height - line),
+                    size = Size(size.width - 2 * inset, line),
+                )
+            }
+            .clickable(onClick = onToggle)
+            .padding(start = 18.dp, end = 18.dp, top = 15.dp, bottom = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            number.toString().padStart(2, '0'),
+            style = CountStyle,
+            color = colors.primary,
+        )
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 21.sp),
+            color = colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Text(count.toString(), style = CountStyle, color = colors.onSurfaceVariant)
+        Text(
+            count.toString(),
+            style = CountStyle,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(colors.surfaceContainerHighest)
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
         Icon(
             Ph.CaretRight,
             contentDescription = if (open) "Fold $title" else "Unfold $title",
@@ -504,6 +678,33 @@ private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: ()
         )
     }
 }
+
+/** The rounded bottom of a group's card, under its last folder, or under the title when folded. */
+@Composable
+private fun GroupFoot() {
+    Box(
+        Modifier
+            .padding(horizontal = CardInset)
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(RoundedCornerShape(bottomStart = CardCorner, bottomEnd = CardCorner))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+    )
+}
+
+/** The end of the page: a quiet line, the way a printed index ends. */
+@Composable
+private fun Colophon(state: CollectionsState) {
+    val counts = state.counts ?: return
+    val groups = state.sections.size
+    MetaText(
+        "${counts.all.grouped()} links in $groups ${if (groups == 1) "group" else "groups"}",
+        modifier = Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 8.dp).wrapContentWidth(Alignment.CenterHorizontally),
+    )
+}
+
+/** Space above each group's card, the same whether the group above it is open or folded. */
+private val GroupGap = 12.dp
 
 /**
  * Shows or hides content by shrinking the space it takes while it fades, so the rows below close
@@ -655,75 +856,3 @@ private fun CollectionIcon(collection: Collection, open: Boolean, size: Dp) {
     }
 }
 
-@Composable
-private fun TrashRow(count: Int, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 20.dp, end = 56.dp, top = 14.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-            Icon(Ph.Trash, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text("Trash", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        Text(count.toString(), style = CountStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/**
- * The newest bookmarks as a multi-browse carousel: one large cover, with the next ones shrinking
- * toward the edge. Covers lead, the way a podcast app leads with artwork.
- */
-@Composable
-private fun RecentCarousel(items: List<Raindrop>, onOpen: (Long) -> Unit) {
-    // No extra room underneath: the first main folder keeps the same gap above it as every other.
-    Column(Modifier.padding(top = 24.dp)) {
-        MetaText("Recently saved", modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
-        val carousel = rememberCarouselState { items.size }
-        HorizontalMultiBrowseCarousel(
-            state = carousel,
-            preferredItemWidth = 220.dp,
-            itemSpacing = 8.dp,
-            // The margin sits outside the carousel, so cards stop 20dp short of both screen edges
-            // while they scroll, in line with the tiles and folders above and below them.
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(98.dp),
-        ) { index ->
-            // The list can shrink when fresh data replaces the offline copy.
-            val raindrop = items.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
-            val shape = MaterialTheme.shapes.large
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .maskClip(shape)
-                    .clickable { onOpen(raindrop.id) },
-            ) {
-                Cover(
-                    url = raindrop.cover,
-                    domain = raindrop.domain,
-                    tint = CollectionTint.forCollection(raindrop.collection.id),
-                    shape = shape,
-                    letterSize = 34.sp,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))))
-                        .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 9.dp),
-                ) {
-                    Text(
-                        raindrop.title.ifBlank { raindrop.domain },
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}

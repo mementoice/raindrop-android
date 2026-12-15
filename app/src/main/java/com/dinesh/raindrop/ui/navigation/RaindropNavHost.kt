@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.IntOffset
@@ -75,7 +76,13 @@ private inline fun <reified T : Any> NavGraphBuilder.screen(
         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
             // Every screen sits on the theme's own background, so one that draws none of its own
             // (Search) follows the app's light or dark choice rather than the window behind it.
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content(entry) }
+            // Text and icons default to the theme's ink too: a screen with no Scaffold or Surface
+            // (Search) would otherwise draw them in the platform default, black, even in dark mode.
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+                    content(entry)
+                }
+            }
         }
     }
 }

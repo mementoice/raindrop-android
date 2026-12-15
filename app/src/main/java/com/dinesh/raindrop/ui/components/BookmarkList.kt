@@ -388,6 +388,8 @@ fun SearchResultRow(
                 Text(
                     title,
                     style = MaterialTheme.typography.titleSmall,
+                    // Named outright: the search page sits on no Surface to hand it down.
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

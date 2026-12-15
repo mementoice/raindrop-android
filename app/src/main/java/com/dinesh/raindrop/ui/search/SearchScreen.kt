@@ -37,7 +37,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -167,6 +173,21 @@ fun SearchScreen(onOpen: (Long) -> Unit, onBack: () -> Unit) {
     val haptics = LocalHapticFeedback.current
     val titles = remember(collections) { collections.associate { it.id to it.title } }
 
+    // Opening Search means typing: the field takes focus and the keyboard comes up on the same
+    // tap. Only on arrival, though; coming back from a result leaves the keyboard down.
+    val fieldFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var focusedOnArrival by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!focusedOnArrival) {
+            focusedOnArrival = true
+            // One frame, so the field is laid out and attached before it asks for focus.
+            withFrameNanos { }
+            fieldFocus.requestFocus()
+            keyboard?.show()
+        }
+    }
+
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         // Search opens from the Collections top bar now, so it carries its own way back.
         Row(
@@ -180,7 +201,7 @@ fun SearchScreen(onOpen: (Long) -> Unit, onBack: () -> Unit) {
                 text = filters.text,
                 onTextChange = vm::setText,
                 onSearch = { vm.rememberText(); focus.clearFocus() },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).focusRequester(fieldFocus),
             )
         }
 
