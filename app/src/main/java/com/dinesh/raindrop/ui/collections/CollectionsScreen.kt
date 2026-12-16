@@ -556,7 +556,7 @@ private fun RecentStrip(items: List<Raindrop>, onOpen: (Long) -> Unit, onSeeAll:
     val haptics = LocalHapticFeedback.current
     val carousel = rememberCarouselState { items.size }
     // Cover, two lines of title and the meta line, so a larger font size still fits.
-    val height = with(LocalDensity.current) { RecentCoverHeight + 18.dp + (36.sp + 14.sp).toDp() }
+    val height = with(LocalDensity.current) { RecentCoverHeight + 18.dp + 36.sp.toDp() + 14.sp.toDp() }
     Column(Modifier.padding(top = 22.dp)) {
         SectionLabel("Recently saved") {
             TextButton(onClick = onSeeAll) { Text("See all", style = MaterialTheme.typography.labelMedium) }
