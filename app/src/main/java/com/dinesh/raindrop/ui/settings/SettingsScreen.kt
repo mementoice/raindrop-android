@@ -275,12 +275,8 @@ private fun ProfileCard(user: User?, usingSampleData: Boolean) {
  */
 @Composable
 private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Text(
-        title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 28.dp, bottom = 10.dp),
-    )
+    // The same small label in the machine type as the other screens' section labels, 20 from the edge.
+    MetaText(title, modifier = Modifier.padding(start = 4.dp, top = 28.dp, bottom = 10.dp))
     Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
 }
 

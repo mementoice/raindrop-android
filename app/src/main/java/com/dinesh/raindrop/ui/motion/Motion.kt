@@ -11,7 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,7 +53,9 @@ class ScreenMotion(private val isTab: (NavBackStackEntry) -> Boolean) {
 
     val enter: Transitions<EnterTransition> = {
         if (betweenTabs()) {
-            fadeIn(fade()) + scaleIn(fade(), initialScale = 0.97f)
+            // A plain fade: scaling the whole screen redrew every layer and the glass over it on
+            // each frame, which is what made tab changes stutter.
+            fadeIn(fade())
         } else {
             slideInHorizontally(slide(IntOffset.VisibilityThreshold)) { farOffset(it) } + fadeIn(fade())
         }

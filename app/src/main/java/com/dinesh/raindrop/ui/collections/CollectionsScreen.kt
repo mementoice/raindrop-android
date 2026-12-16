@@ -1,12 +1,16 @@
 package com.dinesh.raindrop.ui.collections
 
 import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.carousel.CarouselItemScope
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
@@ -232,6 +236,13 @@ fun CollectionsScreen(
     val scrolled by listState.rememberScrolledPastHeader()
     val haptics = LocalHapticFeedback.current
     val frost = rememberScreenFrost()
+    // Each group's folders split into top-level branches once per change, not on every frame
+    // the list recomposes.
+    val branchesBySection = remember(state.sections) { state.sections.map { it.nodes.toBranches() } }
+    val openCollection: (id: Long, title: String) -> Unit = { id, title ->
+        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        onOpenCollection(id, title)
+    }
 
     Scaffold(
         topBar = {
@@ -244,10 +255,9 @@ fun CollectionsScreen(
                         // Search has its own bar on the page now; the light and dark switch stays here.
                         val dark = LocalRaindropExtras.current.dark
                         IconButton(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                deps.appearance.setMode(if (dark) DarkMode.Light else DarkMode.Dark)
-                            },
+                            onClick = { deps.appearance.setMode(if (dark) DarkMode.Light else DarkMode.Dark) },
+                            // The tick comes as the finger lands, not after it lifts.
+                            modifier = Modifier.pressHaptic(HapticFeedbackType.SegmentTick),
                         ) {
                             Icon(
                                 if (dark) Ph.Sun else Ph.Moon,
@@ -309,14 +319,14 @@ fun CollectionsScreen(
                     return@LazyColumn
                 }
                 item(key = "shelf", contentType = "shelf") {
-                    Shelf(counts, onOpenCollection)
+                    Shelf(counts, openCollection)
                 }
                 if (state.recent.isNotEmpty()) {
                     item(key = "recent", contentType = "recent") {
                         RecentStrip(
                             items = state.recent,
                             onOpen = onOpenBookmark,
-                            onSeeAll = { onOpenCollection(SystemCollection.ALL, "All bookmarks") },
+                            onSeeAll = { openCollection(SystemCollection.ALL, "All bookmarks") },
                         )
                     }
                 }
@@ -347,7 +357,7 @@ fun CollectionsScreen(
                     // One item per top-level folder, its whole subtree inside it. Folding the group
                     // shrinks every one of them at once, on the same spring. The group's card is
                     // drawn in pieces: the header is its top, each folder a slice, the foot its end.
-                    val branches = section.nodes.toBranches()
+                    val branches = branchesBySection[index]
                     branches.forEachIndexed { position, branch ->
                         item(key = branch.node.collection.id, contentType = "branch") {
                             Fold(visible = open) {
@@ -360,7 +370,7 @@ fun CollectionsScreen(
                                         )
                                         vm.toggle(node.collection.id)
                                     },
-                                    onOpen = { node -> onOpenCollection(node.collection.id, node.collection.title) },
+                                    onOpen = { node -> openCollection(node.collection.id, node.collection.title) },
                                     modifier = Modifier
                                         .groupSlice()
                                         // A hairline between top-level folders, from where their names start.
@@ -535,68 +545,103 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier, action: (@
 }
 
 /**
- * The newest bookmarks as a strip of small cards: the cover, then the title and where it is from,
- * so each one can be recognised without opening it.
+ * The newest bookmarks as a carousel of small cards: the cover, then the title and where it is
+ * from, so each one can be recognised without opening it. It moves the way the first carousel
+ * did, as a multi-browse carousel: the cards near the edges shrink as they leave, and the one
+ * coming in grows to full size.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RecentStrip(items: List<Raindrop>, onOpen: (Long) -> Unit, onSeeAll: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val carousel = rememberCarouselState { items.size }
+    // Cover, two lines of title and the meta line, so a larger font size still fits.
+    val height = with(LocalDensity.current) { RecentCoverHeight + 18.dp + (36.sp + 14.sp).toDp() }
     Column(Modifier.padding(top = 22.dp)) {
         SectionLabel("Recently saved") {
             TextButton(onClick = onSeeAll) { Text("See all", style = MaterialTheme.typography.labelMedium) }
         }
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(items, key = { it.id }, contentType = { "recent" }) { raindrop ->
-                RecentCard(raindrop, onClick = { onOpen(raindrop.id) })
-            }
+        HorizontalMultiBrowseCarousel(
+            state = carousel,
+            preferredItemWidth = RecentWidth,
+            itemSpacing = 10.dp,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(height),
+        ) { index ->
+            val raindrop = items.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
+            RecentCard(
+                raindrop,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onOpen(raindrop.id)
+                },
+            )
         }
     }
 }
 
+/** One card of the carousel. The carousel's mask trims it as it shrinks toward the edges. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RecentCard(raindrop: Raindrop, onClick: () -> Unit) {
+private fun CarouselItemScope.RecentCard(raindrop: Raindrop, onClick: () -> Unit) {
     val shape = MaterialTheme.shapes.medium
     Column(
         Modifier
-            .width(RecentWidth)
-            .clip(shape)
-            .clickable(onClick = onClick)
-            .padding(bottom = 4.dp),
+            .fillMaxSize()
+            .maskClip(RectangleShape)
+            .clickable(onClick = onClick),
     ) {
         Cover(
             url = raindrop.cover,
             domain = raindrop.domain,
             tint = CollectionTint.forCollection(raindrop.collection.id),
-            shape = shape,
+            shape = RectangleShape,
+            border = false,
             letterSize = 28.sp,
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(RecentCoverHeight)
+                // Rounded on the part of the cover that shows, at whatever width the card is.
+                .maskClip(shape)
+                .maskBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape),
         )
-        Text(
-            raindrop.title.ifBlank { raindrop.domain },
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp, lineHeight = 18.sp),
-            color = MaterialTheme.colorScheme.onSurface,
-            // Two lines always, so cards with short titles keep the strip's edge level.
-            minLines = 2,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 8.dp),
-        )
-        MetaText(
-            listOf(raindrop.domain, metaTime(raindrop.created)).filter { it.isNotBlank() }.joinToString(" · "),
-            modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 4.dp),
-        )
+        // The words follow the card's visible left edge and fade as it narrows, so a shrunken card
+        // shows its cover and not a cut-off line of text.
+        Column(
+            Modifier.graphicsLayer {
+                val info = carouselItemDrawInfo
+                translationX = info.maskRect.left
+                val range = info.maxSize - info.minSize
+                alpha = if (range <= 0f) 1f else ((info.size - info.minSize) / range).coerceIn(0f, 1f)
+            },
+        ) {
+            Text(
+                raindrop.title.ifBlank { raindrop.domain },
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp, lineHeight = 18.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                // Two lines always, so cards with short titles keep the strip's edge level.
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 8.dp),
+            )
+            MetaText(
+                listOf(raindrop.domain, metaTime(raindrop.created)).filter { it.isNotBlank() }.joinToString(" · "),
+                modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 4.dp),
+            )
+        }
     }
 }
 
 private val RecentWidth = 164.dp
 
+/** The cover at 16:10 on a full-size card. */
+private val RecentCoverHeight = 102.dp
+
 /** How far in from the screen edge each group's card sits. */
 private val CardInset = 16.dp
 
 /** The rounding of a group's card at its top and bottom. */
-private val CardCorner = 22.dp
+private val CardCorner = 24.dp
 
 /** Where a top-level folder's name starts inside the card: caret slot, icon, gap. */
 private val RowRuleInset = 4.dp + 36.dp + 34.dp + 12.dp

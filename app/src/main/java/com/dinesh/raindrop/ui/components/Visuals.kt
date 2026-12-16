@@ -66,6 +66,8 @@ fun Cover(
     shape: Shape,
     modifier: Modifier = Modifier,
     letterSize: TextUnit = 30.sp,
+    /** Off where the caller draws its own edge, as the carousel does with its mask. */
+    border: Boolean = true,
 ) {
     val container = tint.container
     val content = tint.content
@@ -74,7 +76,7 @@ fun Cover(
         modifier
             .clip(shape)
             .background(container)
-            .border(1.dp, hairline, shape),
+            .then(if (border) Modifier.border(1.dp, hairline, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Text(

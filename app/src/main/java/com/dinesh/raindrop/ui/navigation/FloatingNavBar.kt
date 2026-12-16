@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -28,7 +27,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +36,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.dinesh.raindrop.ui.common.pressHaptic
 import com.dinesh.raindrop.ui.theme.LocalRaindropExtras
@@ -47,7 +44,10 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
-import kotlinx.coroutines.launch
+import dev.chrisbanes.haze.HazePerformanceMode
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Immutable
@@ -73,10 +73,14 @@ val LocalFloatingBarClearance = staticCompositionLocalOf { 0.dp }
  * under it (Android 12 and later; older phones get a near-solid tint instead).
  *
  * The selected tab sits on a soft accent pill with a fine accent outline that glides to the tab
- * you pick. A tab has no press animation of its own: tapping one only slides the pill. It starts moving
- * the moment the tab is tapped, before the next screen is built, on a spring with no bounce, and
- * the slide runs in the layout phase (an offset lambda), so moving it never recomposes the bar.
- * Each tab ticks as the finger lands, not when it lifts.
+ * you pick, stretching a little along the way as it picks up speed. A tab has no press animation
+ * of its own: tapping one only slides the pill. Each tab ticks as the finger lands, not when it
+ * lifts.
+ *
+ * The slide starts on the first frame after the next screen has been built, not on the tap. That
+ * build is the one long frame of a tab change; a slide already under way would lose a step to it
+ * and visibly jump, while one that starts after it runs every frame. The slide and the stretch
+ * run in the layout phase (a layout lambda), so moving the pill never recomposes the bar.
  */
 @Composable
 fun FloatingNavBar(
@@ -90,9 +94,9 @@ fun FloatingNavBar(
     val colors = MaterialTheme.colorScheme
     val dark = LocalRaindropExtras.current.dark
     val frost = rememberFrost(hazeState, colors.surface, colors.surfaceContainerHigh, dark)
-    val scope = rememberCoroutineScope()
     val position = remember { Animatable(selectedIndex.coerceAtLeast(0).toFloat()) }
-    // Back navigation and restored state move the pill too; a tap has already sent it on its way.
+    // Taps, back navigation and restored state all move the pill from here, once the screen they
+    // lead to is in place.
     LaunchedEffect(selectedIndex) {
         if (selectedIndex >= 0 && position.targetValue != selectedIndex.toFloat()) {
             position.animateTo(selectedIndex.toFloat(), Glide)
@@ -117,8 +121,18 @@ fun FloatingNavBar(
             if (selectedIndex >= 0) {
                 Box(
                     Modifier
-                        .offset { IntOffset((position.value * SlotWidth.toPx()).roundToInt(), 0) }
-                        .size(SlotWidth, BarHeight - BarPadding * 2)
+                        .layout { measurable, _ ->
+                            val slot = SlotWidth.toPx()
+                            // Velocity is in tabs per second; the pill grows with it, centred on
+                            // where it is, and is back to one tab wide as it comes to rest.
+                            val stretch = (abs(position.velocity) * slot * 0.035f).coerceAtMost(slot * 0.28f)
+                            val width = (slot + stretch).roundToInt()
+                            val height = (BarHeight - BarPadding * 2).roundToPx()
+                            val placeable = measurable.measure(Constraints.fixed(width, height))
+                            // Kept inside the row of tabs, so the stretch never reaches the bar's rim.
+                            val left = (position.value * slot - stretch / 2f).coerceIn(0f, items.size * slot - width)
+                            layout(slot.roundToInt(), height) { placeable.place(left.roundToInt(), 0) }
+                        }
                         .clip(CircleShape)
                         .background(colors.primary.copy(alpha = if (dark) 0.24f else 0.14f))
                         .border(1.dp, colors.primary.copy(alpha = if (dark) 0.5f else 0.38f), CircleShape),
@@ -129,12 +143,7 @@ fun FloatingNavBar(
                     NavSlot(
                         item = item,
                         selected = index == selectedIndex,
-                        onClick = {
-                            if (index != selectedIndex) {
-                                scope.launch { position.animateTo(index.toFloat(), Glide) }
-                            }
-                            onSelect(index)
-                        },
+                        onClick = { onSelect(index) },
                     )
                 }
             }
@@ -188,12 +197,13 @@ private fun rememberFrost(state: HazeState, surface: Color, container: Color, da
         }
     }
     return remember(state, style) {
-        Modifier.hazeBlur(input = HazeInput.Sources(state), style = style)
+        // Blurred from a half-size copy: a 22dp blur looks the same, at a quarter of the work.
+        Modifier.hazeBlur(input = HazeInput.Sources(state), style = style, performanceMode = HazePerformanceMode.Performance)
     }
 }
 
-/** The pill's slide: quick, and settles without overshooting. */
-private val Glide = spring<Float>(dampingRatio = 0.9f, stiffness = 520f)
+/** The pill's slide: quick, and settles without a visible overshoot. */
+private val Glide = spring<Float>(dampingRatio = 0.86f, stiffness = 460f)
 
 @Composable
 private fun NavSlot(item: NavBarItem, selected: Boolean, onClick: () -> Unit) {

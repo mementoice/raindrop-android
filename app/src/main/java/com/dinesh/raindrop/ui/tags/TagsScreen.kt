@@ -38,7 +38,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,7 +119,11 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
     val vm = viewModel { TagsViewModel(deps.repository) }
     val state by vm.state.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf("") }
-    val shown = state.tags.filter { it.name.contains(filter.trim().removePrefix("#"), ignoreCase = true) }
+    // Filtered once per change of the list or the words, not on every recomposition.
+    val shown = remember(state.tags, filter) {
+        val words = filter.trim().removePrefix("#")
+        if (words.isEmpty()) state.tags else state.tags.filter { it.name.contains(words, ignoreCase = true) }
+    }
     val gridState = rememberLazyGridState()
     val scrolled by remember(gridState) { derivedStateOf { gridState.firstVisibleItemIndex > 0 } }
     val haptics = LocalHapticFeedback.current
@@ -124,7 +131,7 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
     val frost = rememberScreenFrost()
 
     Scaffold(
-        topBar = { FrostedHeader(frost, lifted = gridState.canScrollBackward) { ScreenTopBar(title = "Tags", scrolled = scrolled) } },
+        topBar = { FrostedHeader(frost, lifted = gridState.canScrollBackward) { ScreenTopBar(title = "Tags", scrolled = scrolled, pinnedTitle = true) } },
     ) { padding ->
         RefreshBox(
             isRefreshing = state.refreshing && state.loaded,
@@ -141,8 +148,8 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
                 state = gridState,
                 columns = GridCells.Fixed(3),
                 contentPadding = PaddingValues(
-                    start = 14.dp,
-                    end = 14.dp,
+                    start = 16.dp,
+                    end = 16.dp,
                     top = padding.calculateTopPadding(),
                     bottom = padding.calculateBottomPadding() + LocalFloatingBarClearance.current,
                 ),
@@ -151,22 +158,13 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
-                    Column(Modifier.padding(start = 6.dp, end = 6.dp, bottom = 10.dp)) {
-                        MetaText(if (state.loaded) "${state.tags.size} tags" else "Loading")
-                        Text(
-                            "Tags",
-                            style = MaterialTheme.typography.headlineLarge,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                    // The same title, count line and pill field as Collections, at the same insets.
+                    Column(Modifier.padding(bottom = 10.dp)) {
+                        MetaText(
+                            if (state.loaded) "${state.tags.size} tags" else "Loading",
+                            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 14.dp),
                         )
-                        OutlinedTextField(
-                            value = filter,
-                            onValueChange = { filter = it },
-                            placeholder = { Text("Filter tags") },
-                            leadingIcon = { Icon(Ph.FunnelSimple, contentDescription = null) },
-                            singleLine = true,
-                            shape = CircleShape,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        FilterField(filter, onChange = { filter = it })
                     }
                 }
                 when {
@@ -260,3 +258,36 @@ private val TagShapes = listOf(
     MaterialShapes.Puffy,
     MaterialShapes.Cookie12Sided,
 )
+
+/** A filled pill to type in, the same size and fill as the search bar on Collections. */
+@Composable
+private fun FilterField(value: String, onChange: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val text = MaterialTheme.typography.bodyLarge
+    BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = true,
+        textStyle = text.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        modifier = Modifier.fillMaxWidth(),
+        decorationBox = { field ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainerHigh)
+                    .padding(start = 18.dp, end = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Ph.FunnelSimple, contentDescription = null, tint = colors.onSurfaceVariant)
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text("Filter tags", style = text, color = colors.onSurfaceVariant)
+                    field()
+                }
+            }
+        },
+    )
+}

@@ -50,6 +50,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
@@ -165,20 +167,24 @@ fun BookmarkListScreen(
     val allVm = listViewModel(collectionId, tag, null, sort)
     val allState by allVm.bookmarks.collectAsStateWithLifecycle()
 
-    // One tick per move between tabs. The target page flips back and forth during a swipe (once
-    // the finger passes the threshold, and again as the page springs into place), which gave two
-    // ticks; the settled page changes once, when the swipe lands. A tap ticks at the tap instead,
-    // so it isn't late, and its landing stays quiet.
+    // The tab the chips show as chosen, and the one tick per move between tabs, change together,
+    // the moment the page under the finger passes halfway, not when the swipe settles. During a
+    // swipe that is the pager's current page (the page nearest the middle). A tap jumps straight
+    // to its tab: it ticks as the finger lands and shows its tab at once, and the pages it scrolls
+    // past on the way stay quiet.
     var tappedPage by remember { mutableIntStateOf(-1) }
+    val shownTab by remember { derivedStateOf { if (tappedPage >= 0) tappedPage else pager.currentPage } }
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.drop(1).collect { page ->
-            if (page == tappedPage) {
-                tappedPage = -1
-            } else {
-                tappedPage = -1
-                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            }
+        snapshotFlow { shownTab }.drop(1).collect {
+            if (tappedPage < 0) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         }
+    }
+    // A tap's scroll is over once the pager stops, or once a finger takes the pager over.
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.isScrollInProgress }.collect { scrolling -> if (!scrolling) tappedPage = -1 }
+    }
+    LaunchedEffect(pager) {
+        pager.interactionSource.interactions.collect { if (it is DragInteraction.Start) tappedPage = -1 }
     }
 
     val frost = rememberScreenFrost()
@@ -221,13 +227,10 @@ fun BookmarkListScreen(
                     },
                 )
                 TypeTabsRow(
-                    selected = pager.targetPage,
+                    selected = shownTab,
                     allTotal = allState.total.takeIf { allState.loaded },
                     onSelect = { index ->
-                        if (index != pager.settledPage) {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            tappedPage = index
-                        }
+                        if (index != shownTab) tappedPage = index
                         scope.launch { pager.animateScrollToPage(index) }
                     },
                 )
@@ -371,6 +374,8 @@ private fun TypeTabsRow(selected: Int, allTotal: Int?, onSelect: (Int) -> Unit, 
             FilterToggle(
                 checked = selected == index,
                 onClick = { onSelect(if (selected == index && index != 0) 0 else index) },
+                // The tick comes as the finger lands, the same moment the chip lights up.
+                modifier = Modifier.pressHaptic(HapticFeedbackType.SegmentTick),
                 label = when {
                     type != null -> type.plural
                     allTotal != null -> "All $allTotal"
