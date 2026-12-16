@@ -237,8 +237,9 @@ fun CollectionsScreen(
     val haptics = LocalHapticFeedback.current
     val frost = rememberScreenFrost()
     // Each group's folders split into top-level branches once per change, not on every frame
-    // the list recomposes.
-    val branchesBySection = remember(state.sections) { state.sections.map { it.nodes.toBranches() } }
+    // the list recomposes. Each group travels with its own branches, so the list never pairs
+    // a newer set of groups with older branches.
+    val groups = remember(state.sections) { state.sections.map { it to it.nodes.toBranches() } }
     val openCollection: (id: Long, title: String) -> Unit = { id, title ->
         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
         onOpenCollection(id, title)
@@ -335,7 +336,7 @@ fun CollectionsScreen(
                         SectionLabel("Folders", Modifier.padding(top = 28.dp, bottom = 2.dp))
                     }
                 }
-                state.sections.forEachIndexed { index, section ->
+                groups.forEachIndexed { index, (section, branches) ->
                     val open = index !in state.collapsedSections
                     // No item placement animation anywhere in this list: a folding branch shrinks
                     // inside its own item, so everything below follows it frame by frame instead
@@ -357,7 +358,6 @@ fun CollectionsScreen(
                     // One item per top-level folder, its whole subtree inside it. Folding the group
                     // shrinks every one of them at once, on the same spring. The group's card is
                     // drawn in pieces: the header is its top, each folder a slice, the foot its end.
-                    val branches = branchesBySection[index]
                     branches.forEachIndexed { position, branch ->
                         item(key = branch.node.collection.id, contentType = "branch") {
                             Fold(visible = open) {
