@@ -72,7 +72,7 @@ val LocalFloatingBarClearance = staticCompositionLocalOf { 0.dp }
  * with a round Add button beside it. Content scrolls behind it, frosted: the bar blurs what passes
  * under it (Android 12 and later; older phones get a near-solid tint instead).
  *
- * The selected tab sits on a soft accent pill with a fine accent outline that glides to the tab
+ * The selected tab sits on a tinted accent pill with a fine accent outline that glides to the tab
  * you pick, stretching a little along the way as it picks up speed. A tab has no press animation
  * of its own: tapping one only slides the pill. Each tab ticks as the finger lands, not when it
  * lifts.
@@ -134,8 +134,8 @@ fun FloatingNavBar(
                             layout(slot.roundToInt(), height) { placeable.place(left.roundToInt(), 0) }
                         }
                         .clip(CircleShape)
-                        .background(colors.primary.copy(alpha = if (dark) 0.24f else 0.14f))
-                        .border(1.dp, colors.primary.copy(alpha = if (dark) 0.5f else 0.38f), CircleShape),
+                        .background(colors.primary.copy(alpha = if (dark) 0.32f else 0.22f))
+                        .border(1.dp, colors.primary.copy(alpha = if (dark) 0.56f else 0.44f), CircleShape),
                 )
             }
             Row(Modifier.selectableGroup()) {

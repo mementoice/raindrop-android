@@ -242,23 +242,21 @@ private fun HeaderBlurFalloff(fadePx: Float): HazeProgressive = HazeProgressive.
 }
 
 /**
- * A light sheet of glass for controls that float on the header: a pale fill and a thin rim that
- * is brighter along the top, as if lit from above.
+ * The surface for controls that float on the header: the same fill and rim as the floating nav
+ * bar at the bottom, so the controls at the top and the bar at the bottom read as one set. The
+ * fill is the bar's wash laid over the plain surface, which is how the bar looks over the plain
+ * page, and it is solid, so the controls stand clear of whatever scrolls under the header.
  */
 @Composable
 private fun Modifier.glassControl(shape: Shape): Modifier {
+    val colors = MaterialTheme.colorScheme
     val dark = LocalRaindropExtras.current.dark
-    val fill = if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.6f)
-    val rim = remember(dark) {
-        Brush.verticalGradient(
-            if (dark) listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f))
-            else listOf(Color.White.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.08f)),
-        )
-    }
+    // The wash and the rim are the ones rememberFrost and the bar use in FloatingNavBar.kt.
+    val fill = lerp(colors.surface, colors.surfaceContainerHigh, if (dark) 0.58f else 0.5f)
     return this
         .clip(shape)
         .background(fill, shape)
-        .border(0.75.dp, rim, shape)
+        .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), shape)
 }
 
 /** The back arrow as a round glass button. */
