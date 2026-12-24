@@ -247,7 +247,7 @@ fun CollectionsScreen(
 
     Scaffold(
         topBar = {
-            FrostedHeader(frost, lifted = listState.canScrollBackward) {
+            FrostedHeader(frost) {
                 ScreenTopBar(
                     title = "Collections",
                     scrolled = scrolled,

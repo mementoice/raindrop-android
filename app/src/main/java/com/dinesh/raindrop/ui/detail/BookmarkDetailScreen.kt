@@ -241,11 +241,10 @@ fun BookmarkDetailScreen(id: Long, onBack: () -> Unit) {
     }
 
     val frost = rememberScreenFrost()
-    val lifted by remember { derivedStateOf { scroll.value > 0 } }
 
     Scaffold(
         topBar = {
-            FrostedHeader(frost, lifted = lifted) {
+            FrostedHeader(frost) {
                 ScreenTopBar(
                     title = state.saved?.title.orEmpty(),
                     scrolled = scrolled,

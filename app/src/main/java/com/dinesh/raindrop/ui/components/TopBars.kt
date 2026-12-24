@@ -14,9 +14,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,15 +31,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.LinearGradientShader
-import androidx.compose.ui.graphics.Shader
-import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dinesh.raindrop.ui.theme.LocalRaindropExtras
@@ -66,9 +58,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.offset
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazePerformanceMode
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.roundToInt
 
 /** True once the list has scrolled past its first item, where each screen keeps its large title. */
 @Composable
@@ -103,67 +92,45 @@ fun Modifier.frostSource(frost: ScreenFrost): Modifier = hazeSource(frost.state,
 private val LocalFrostedHeader = staticCompositionLocalOf { false }
 
 /**
- * The top of a screen as frosted glass, the way chat apps on iOS do it: the list scrolls on
- * underneath and shows through, blurred and washed toward the page colour, and the buttons float
- * on top as glass pills. Give the screen's scrolling content `Modifier.frostSource(frost)` and pad
- * its top by the Scaffold's top padding, so it starts below the header but can run up behind it.
+ * The top of a screen as frosted glass, built the same way as the header blur in the Arc app: the
+ * list scrolls on underneath and shows through, blurred and washed toward the page colour. The
+ * blur is strongest at the very top and fades out towards the header's bottom edge, and the wash
+ * thins out with it (page colour at 82%, then 55%, then clear), so there is no hard line where
+ * the header ends. Give the screen's scrolling content `Modifier.frostSource(frost)` and pad its
+ * top by the Scaffold's top padding, so it starts below the header but can run up behind it.
  *
- * The glass has no hard bottom line. The blur runs [HeaderFade] past the header's bottom edge and
- * thins out there, both in strength and in how much it covers, so the list fades into it. That
- * strip takes no layout space (the screen's content padding is the header without it) and catches
- * no touches, and it only shows once something has scrolled under the header, so at rest the
- * first row sits exactly where it did and nothing over it is blurred. At rest the glass is the
- * page colour, so the header looks like the page itself until content moves under it.
- *
- * Android 12 and later blur; older phones get a near-solid page colour instead.
+ * Android 12 and later blur. Older phones get the same wash as a plain fade, without the blur.
  */
 @Composable
 fun FrostedHeader(
     frost: ScreenFrost,
-    /** True once anything has scrolled up under the header. */
-    lifted: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val lift = animateFloatAsState(
-        if (lifted) 1f else 0f,
-        MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "frost-lift",
-    )
-    val colors = MaterialTheme.colorScheme
-    val dark = LocalRaindropExtras.current.dark
-    val surface = colors.surface
-    val fadePx = with(LocalDensity.current) { HeaderFade.toPx() }
-    // One instance, so the blur keeps its falloff shader from frame to frame.
-    val falloff = remember(fadePx) { HeaderBlurFalloff(fadePx) }
-    // Remembered, because a Haze style compares by identity. It reads the lift as it animates, so
-    // the fading edge comes in without recomposing anything.
-    val style = remember(surface, dark, lift, falloff, fadePx) {
+    val surface = MaterialTheme.colorScheme.surface
+    // Remembered, because a Haze style compares by identity.
+    val style = remember(surface) {
         HazeBlurStyle {
-            val l = lift.value
-            blurRadius(24.dp)
+            blurRadius(16.dp)
+            noiseFactor(0f)
             backgroundColor(surface)
-            // A wash of the page colour over the blur: frosted and fairly opaque, so the rows
-            // behind read as soft shapes rather than as text under the title.
-            colorEffects(listOf(HazeColorEffect.tint(surface.copy(alpha = if (dark) 0.76f else 0.8f))))
-            fallbackColorEffect(HazeColorEffect.tint(surface.copy(alpha = 0.96f)))
-            noiseFactor(0.05f * l)
-            // Full blur through the header, easing off to none at the end of the fading strip.
-            progressive(falloff)
-            // And the strip itself only shows once something is under it.
-            mask(HeaderFadeMask(fadePx, l))
+            colorEffects(
+                listOf(
+                    HazeColorEffect.tint(
+                        Brush.verticalGradient(
+                            listOf(surface.copy(alpha = 0.82f), surface.copy(alpha = 0.55f), surface.copy(alpha = 0f)),
+                        ),
+                    ),
+                ),
+            )
+            // Full blur at the top of the screen, easing off to none at the header's bottom edge.
+            progressive(HazeProgressive.verticalGradient(startIntensity = 1f, endIntensity = 0f))
         }
     }
     Column(
         modifier
             .fillMaxWidth()
-            // Report the header without its fading strip, so the content padding stays as it was.
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                val strip = fadePx.roundToInt().coerceAtMost(placeable.height)
-                layout(placeable.width, placeable.height - strip) { placeable.place(0, 0) }
-            }
-            // Blurred from a half-size copy: a 24dp blur looks the same, at a quarter of the work.
+            // Blurred from a half-size copy: the blur looks the same, at a quarter of the work.
             .hazeBlur(
                 input = HazeInput.Sources(frost.state, selection = frost.selection),
                 style = style,
@@ -171,74 +138,7 @@ fun FrostedHeader(
             ),
     ) {
         CompositionLocalProvider(LocalFrostedHeader provides true) { content() }
-        Spacer(Modifier.height(HeaderFade))
     }
-}
-
-/** How far the header's glass runs past its bottom edge, thinning out to clear. */
-private val HeaderFade = 56.dp
-
-/**
- * The fade down the strip under the header, from 1 at its top to 0 at its bottom, sampled at
- * [FadeSteps] + 1 stops. A cosine ease: flat where it meets the header and flat where it ends,
- * so neither end of the strip shows as a line, the way a straight ramp's ends do.
- */
-private const val FadeSteps = 12
-private val FadeCurve = FloatArray(FadeSteps + 1) { i ->
-    val t = i / FadeSteps.toFloat()
-    (0.5f * (1f + cos(PI * t))).toFloat()
-}
-
-/** Gradient stops: opaque down to the strip, then [FadeCurve] across it, scaled by [strength]. */
-private fun fadeStops(height: Float, fadePx: Float, strength: Float): Pair<List<Color>, List<Float>> {
-    val h = height.coerceAtLeast(1f)
-    val start = ((h - fadePx) / h).coerceIn(0f, 1f)
-    val colors = ArrayList<Color>(FadeSteps + 2)
-    val stops = ArrayList<Float>(FadeSteps + 2)
-    colors += Color.Black
-    stops += 0f
-    for (i in 0..FadeSteps) {
-        colors += Color.Black.copy(alpha = (strength * FadeCurve[i]).coerceIn(0f, 1f))
-        stops += start + (1f - start) * i / FadeSteps
-    }
-    return colors to stops
-}
-
-/**
- * The header glass at full strength down to the header's own bottom edge, then easing to clear
- * across the strip below it. [edge] scales the strip: at rest it is 0, so the strip shows nothing.
- */
-private class HeaderFadeMask(private val fadePx: Float, private val edge: Float) : ShaderBrush() {
-    override fun createShader(size: Size): Shader {
-        val (colors, stops) = fadeStops(size.height, fadePx, edge)
-        return LinearGradientShader(
-            from = Offset(0f, 0f),
-            to = Offset(0f, size.height.coerceAtLeast(1f)),
-            colors = colors,
-            colorStops = stops,
-        )
-    }
-
-    override fun equals(other: Any?): Boolean =
-        other is HeaderFadeMask && other.fadePx == fadePx && other.edge == edge
-
-    override fun hashCode(): Int = 31 * fadePx.hashCode() + edge.hashCode()
-}
-
-/**
- * How strong the blur is down the header: full over the bar itself, then easing to nothing across
- * the fading strip on the same eased curve as the wash, so the line where the glass ends can't
- * be seen.
- */
-@Suppress("FunctionName")
-private fun HeaderBlurFalloff(fadePx: Float): HazeProgressive = HazeProgressive.forShader { size ->
-    val (colors, stops) = fadeStops(size.height, fadePx, 1f)
-    LinearGradientShader(
-        from = Offset(0f, 0f),
-        to = Offset(0f, size.height.coerceAtLeast(1f)),
-        colors = colors,
-        colorStops = stops,
-    )
 }
 
 /**

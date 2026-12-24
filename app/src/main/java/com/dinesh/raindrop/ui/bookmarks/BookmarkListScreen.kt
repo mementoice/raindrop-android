@@ -192,7 +192,7 @@ fun BookmarkListScreen(
     Scaffold(
         topBar = {
             // The bar and the type tabs share one sheet of frosted glass.
-            FrostedHeader(frost, lifted = listStates[pager.currentPage].canScrollBackward) {
+            FrostedHeader(frost) {
                 ScreenTopBar(
                     title = title,
                     scrolled = scrolled,

@@ -131,7 +131,7 @@ fun TagsScreen(onOpenTag: (String) -> Unit) {
     val frost = rememberScreenFrost()
 
     Scaffold(
-        topBar = { FrostedHeader(frost, lifted = gridState.canScrollBackward) { ScreenTopBar(title = "Tags", scrolled = scrolled, pinnedTitle = true) } },
+        topBar = { FrostedHeader(frost) { ScreenTopBar(title = "Tags", scrolled = scrolled, pinnedTitle = true) } },
     ) { padding ->
         RefreshBox(
             isRefreshing = state.refreshing && state.loaded,

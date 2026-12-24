@@ -137,7 +137,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
 
     Scaffold(
         topBar = {
-            FrostedHeader(frost, lifted = scroll.canScrollBackward) {
+            FrostedHeader(frost) {
                 // As a tab it has no back arrow; the floating bar moves between pages.
                 ScreenTopBar(title = "Settings", scrolled = true, onBack = onBack, pinnedTitle = true)
             }
