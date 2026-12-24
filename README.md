@@ -63,7 +63,7 @@ states, generated into `ui/icons/Phosphor.kt`; see `third_party/phosphor`.
 
 - **Judge it on the release APK.** Debug builds run Compose unoptimised and feel noticeably
   slower. The release build has R8 full mode with resource shrinking, a Baseline Profile and
-  profileinstaller. CI signs both builds with a fixed test key (`signing/`), so each new build
+  profileinstaller. CI signs the release build with a fixed test key (`signing/`), so each new build
   installs over the last; use a real upload key, kept out of this repository, before publishing.
   The debug build installs as a separate app ("com.dinesh.raindrop.debug").
 - Lists: stable keys and `contentType` on every lazy list, skeleton rows while the first page
@@ -114,11 +114,11 @@ version:
 - Navigation, Coil, Material 3 and icon calls were checked against those libraries' published
   sources.
 
-GitHub Actions builds on every push to `main` (`.github/workflows/android.yml`). The release APK
-has a job of its own, so `app-release` is ready as soon as that job finishes; unit tests, the
-debug APK and the test-only API build run beside it, and the emulator tests (which resume a cached
-emulator snapshot) run after both. The lint pass inside release builds is off for speed; run
-`./gradlew lint` when it's wanted.
+GitHub Actions builds on every push to `main` (`.github/workflows/android.yml`), the same way as
+the Arc app: one job that builds the signed, R8-shrunk release APK and uploads it as `app-release`.
+Unit tests and the emulator smoke test (`scripts/smoke-test.sh`) no longer run in CI; run
+`./gradlew testDebugUnitTest` locally when they're wanted. The lint pass inside release builds is
+off for speed; run `./gradlew lint` when it's wanted.
 
 ## How the data layer works
 
