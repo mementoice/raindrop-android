@@ -152,7 +152,7 @@ dependencies {
 }
 
 // CHANGELOG.md at the repository's root is bundled as an asset, so the app can show what's new.
-val changelogAssets = layout.buildDirectory.dir("generated/changelog")
+val changelogAssets = layout.buildDirectory.dir("generated/changelog").get().asFile
 val copyChangelog = tasks.register<Copy>("copyChangelog") {
     from(rootProject.file("CHANGELOG.md"))
     into(changelogAssets)
