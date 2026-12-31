@@ -1,10 +1,11 @@
 name: Android build
 
+# Builds run only for a release: a push to main (merging dev when releasing), a pushed version
+# tag, or a manual run. Work on dev and other branches doesn't build.
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
     tags: ['v*']
-  pull_request:
   workflow_dispatch:
 
 permissions:
