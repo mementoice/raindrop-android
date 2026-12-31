@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dinesh.raindrop.ui.theme.LocalRaindropExtras
+import androidx.compose.ui.graphics.compositeOver
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
@@ -95,7 +96,7 @@ private val LocalFrostedHeader = staticCompositionLocalOf { false }
  * The top of a screen as frosted glass, built the same way as the header blur in the Arc app: the
  * list scrolls on underneath and shows through, blurred and washed toward the page colour. The
  * blur is strongest at the very top and fades out towards the header's bottom edge, and the wash
- * thins out with it (page colour at 82%, then 55%, then clear), so there is no hard line where
+ * thins out with it (page colour, with a faint cast of the theme colour, at 82%, then 55%, then clear), so there is no hard line where
  * the header ends. Give the screen's scrolling content `Modifier.frostSource(frost)` and pad its
  * top by the Scaffold's top padding, so it starts below the header but can run up behind it.
  *
@@ -108,8 +109,11 @@ fun FrostedHeader(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val surface = MaterialTheme.colorScheme.surface
+    val accent = MaterialTheme.colorScheme.primary
     // Remembered, because a Haze style compares by identity.
-    val style = remember(surface) {
+    val style = remember(surface, accent) {
+        // A faint cast of the theme colour (8% of it over the page colour) in the wash.
+        val wash = accent.copy(alpha = 0.08f).compositeOver(surface)
         HazeBlurStyle {
             blurRadius(16.dp)
             noiseFactor(0f)
@@ -118,7 +122,7 @@ fun FrostedHeader(
                 listOf(
                     HazeColorEffect.tint(
                         Brush.verticalGradient(
-                            listOf(surface.copy(alpha = 0.82f), surface.copy(alpha = 0.55f), surface.copy(alpha = 0f)),
+                            listOf(wash.copy(alpha = 0.82f), wash.copy(alpha = 0.55f), wash.copy(alpha = 0f)),
                         ),
                     ),
                 ),

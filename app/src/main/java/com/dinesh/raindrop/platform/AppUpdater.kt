@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +26,11 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import java.util.concurrent.TimeUnit
 
 /** Lets the system installer read a downloaded update from the app's cache, and nothing else. */
@@ -57,6 +62,11 @@ sealed interface UpdateState {
  * file name decides whether a release is newer, because Android installs only a higher versionCode.
  * Older releases were tagged build-<versionCode> and are still understood.
  *
+ * The check asks GitHub's API first. If the API can't be reached (some networks time out on
+ * api.github.com) or is rate limiting, it reads the same answer from github.com itself: the
+ * releases/latest page redirects to the newest tag, and that tag's assets page lists the APK. Both
+ * are tried twice before the check gives up with a short message.
+ *
  * The flow: check the latest release, download its APK into cache/updates, hand it to Android's
  * package installer (the user confirms), and delete the file on the next start. Android refuses
  * an APK signed with any other key, so only builds signed with this app's release key install.
@@ -68,10 +78,12 @@ object AppUpdater {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val http by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
             .build()
     }
+    /** For github.com/<repo>/releases/latest, whose redirect names the newest tag. */
+    private val noRedirects by lazy { http.newBuilder().followRedirects(false).followSslRedirects(false).build() }
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
@@ -172,7 +184,27 @@ object AppUpdater {
         }
     }
 
-    private fun fetchLatest(): UpdateRelease {
+    /** A definite answer from GitHub (no release, no APK): retrying or another route won't change it. */
+    private class UpdateError(message: String) : IOException(message)
+
+    private suspend fun fetchLatest(): UpdateRelease {
+        var last: IOException? = null
+        for (attempt in 0 until 2) {
+            if (attempt > 0) delay(1_500)
+            for (source in listOf(::fromApi, ::fromWebsite)) {
+                try {
+                    return source()
+                } catch (e: UpdateError) {
+                    throw e
+                } catch (e: IOException) {
+                    last = e
+                }
+            }
+        }
+        throw last ?: IOException()
+    }
+
+    private fun fromApi(): UpdateRelease {
         val request = Request.Builder()
             .url("https://api.github.com/repos/$REPO/releases/latest")
             .header("Accept", "application/vnd.github+json")
@@ -180,7 +212,7 @@ object AppUpdater {
             .build()
         http.newCall(request).execute().use { response ->
             when {
-                response.code == 404 -> throw IOException("No versions are published yet")
+                response.code == 404 -> throw UpdateError("No versions are published yet")
                 response.code == 403 || response.code == 429 ->
                     throw IOException("GitHub is limiting checks. Try again in a while")
                 !response.isSuccessful -> throw IOException("GitHub answered ${response.code}")
@@ -198,12 +230,37 @@ object AppUpdater {
                             assetName = name,
                             url = asset.getString("browser_download_url"),
                             sizeBytes = asset.optLong("size"),
-                        ) ?: throw IOException("The latest release has no version")
+                        ) ?: throw UpdateError("The latest release has no version")
                     }
                 }
             }
-            throw IOException("The latest release has no APK")
+            throw UpdateError("The latest release has no APK")
         }
+    }
+
+    /** The same answer from github.com, for when api.github.com can't be reached or is limiting checks. */
+    private fun fromWebsite(): UpdateRelease {
+        val latest = Request.Builder().url("https://github.com/$REPO/releases/latest").build()
+        val tag = noRedirects.newCall(latest).execute().use { response ->
+            val location = response.header("Location")
+            if (!response.isRedirect || location == null) throw IOException("GitHub answered ${response.code}")
+            location.substringAfter("/releases/tag/", "").substringBefore('?').substringBefore('#')
+                .takeIf { it.isNotBlank() } ?: throw UpdateError("No versions are published yet")
+        }
+        val assets = Request.Builder().url("https://github.com/$REPO/releases/expanded_assets/$tag").build()
+        val page = http.newCall(assets).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("GitHub answered ${response.code}")
+            checkNotNull(response.body).string()
+        }
+        val path = Regex("""href="(/${Regex.escape(REPO)}/releases/download/[^"]+?\.apk)"""", RegexOption.IGNORE_CASE)
+            .find(page)?.groupValues?.get(1) ?: throw UpdateError("The latest release has no APK")
+        return UpdateRelease.parse(
+            tag = Uri.decode(tag),
+            title = "",
+            assetName = Uri.decode(path.substringAfterLast('/')),
+            url = "https://github.com$path",
+            sizeBytes = 0,
+        ) ?: throw UpdateError("The latest release has no version")
     }
 
     private suspend fun download(app: Context, target: UpdateRelease, onProgress: (Float) -> Unit): File {
@@ -213,7 +270,7 @@ object AppUpdater {
         val part = File(dir, "update.part")
         val apk = File(dir, "update.apk")
         http.newCall(Request.Builder().url(target.url).build()).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("Download failed (${response.code})")
+            if (!response.isSuccessful) throw UpdateError("The download failed (GitHub answered ${response.code})")
             val body = checkNotNull(response.body)
             val total = body.contentLength().takeIf { it > 0 } ?: target.sizeBytes
             var read = 0L
@@ -237,15 +294,20 @@ object AppUpdater {
                     }
                 }
             }
-            if (target.sizeBytes > 0 && read != target.sizeBytes) throw IOException("The download was cut short")
+            if (target.sizeBytes > 0 && read != target.sizeBytes) throw UpdateError("The download was cut short. Try again")
         }
-        if (!part.renameTo(apk)) throw IOException("Couldn't save the download")
+        if (!part.renameTo(apk)) throw UpdateError("Couldn't save the download")
         return apk
     }
 
+    /** A short line for Settings; raw exception text (addresses, ports, timeouts) never reaches the screen. */
     private fun describe(e: Exception): String = when (e) {
-        is UnknownHostException -> "No connection"
-        else -> e.message?.takeIf { it.isNotBlank() } ?: "Something went wrong"
+        is UpdateError -> e.message ?: "Couldn't check for updates"
+        is UnknownHostException -> "No internet connection. Check your network and try again"
+        is SocketTimeoutException, is ConnectException, is NoRouteToHostException ->
+            "Couldn't reach GitHub. Try again in a minute, or on another network"
+        is SSLException -> "Couldn't connect securely to GitHub. Try another network"
+        else -> "Couldn't check for updates. Try again in a minute"
     }
 }
 
