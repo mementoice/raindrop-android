@@ -1,6 +1,7 @@
 package com.dinesh.raindrop.platform
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,11 +12,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.io.IOException
+import java.util.TimeZone
 
 /**
  * What changed in each version, from CHANGELOG.md at the repository's root. Each version is a
@@ -155,4 +159,72 @@ fun UpdateNotes(state: UpdateState, installed: InstalledVersion, modifier: Modif
     var open by remember { mutableStateOf(false) }
     TextButton(onClick = { open = true }, modifier = modifier) { Text("What's new in ${installed.name}") }
     if (open) WhatsNewDialog(installed.name, own) { open = false }
+}
+
+/**
+ * The popup for a new version: checks quietly when the app starts and, when a newer version is
+ * out, shows it with its notes and Update / Later. Later hides that version until the next day.
+ * After Update the popup shows the download, then the system installer takes over.
+ */
+@Composable
+fun UpdatePopup() {
+    val context = LocalContext.current
+    val state by AppUpdater.state.collectAsState()
+    val prefs = remember { context.getSharedPreferences("update_popup", Context.MODE_PRIVATE) }
+    var updating by remember { mutableStateOf(false) }
+    var hidden by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { AppUpdater.checkQuietly(context) }
+    LaunchedEffect(state, updating) {
+        val failed = state as? UpdateState.Failed
+        if (updating && failed != null) {
+            Toast.makeText(context, failed.message, Toast.LENGTH_LONG).show()
+            updating = false
+        }
+        if (updating && state !is UpdateState.Downloading && state !is UpdateState.Available) updating = false
+    }
+    val available = state as? UpdateState.Available
+    val downloading = state as? UpdateState.Downloading
+    val now = System.currentTimeMillis()
+    val today = (now + TimeZone.getDefault().getOffset(now)) / 86_400_000L
+    val laterKey = available?.let { "${it.version ?: "new"}|$today" }
+    when {
+        updating && downloading != null -> AlertDialog(
+            onDismissRequest = {},
+            title = { Text(downloading.version?.let { "Downloading $it" } ?: "Downloading the update") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LinearProgressIndicator(progress = { downloading.progress }, modifier = Modifier.fillMaxWidth())
+                    Text("${(downloading.progress * 100).toInt()}%. The installer opens when it's done.",
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = { TextButton(onClick = { updating = false; hidden = true }) { Text("Hide") } },
+        )
+        available != null && !updating && !hidden && prefs.getString("later", null) != laterKey -> AlertDialog(
+            onDismissRequest = {
+                prefs.edit().putString("later", laterKey).apply()
+                hidden = true
+            },
+            title = { Text(available.version?.let { "Version $it is available" } ?: "A new version is available") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (available.sizeBytes > 0) Text("%.1f MB".format(available.sizeBytes / 1_000_000.0),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val notes = available.notes
+                    if (notes != null) ReleaseNotesText(notes)
+                    else Text("This version has fixes and improvements.", style = MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { updating = true; AppUpdater.update(context) }) { Text("Update") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    prefs.edit().putString("later", laterKey).apply()
+                    hidden = true
+                }) { Text("Later") }
+            },
+        )
+    }
 }

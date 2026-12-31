@@ -91,6 +91,11 @@ object AppUpdater {
     private var release: UpdateRelease? = null
     private var downloaded: Pair<UpdateRelease, File>? = null
     private var job: Job? = null
+    /** The quiet check at launch; a tap on Check for updates takes over from it. */
+    private var quietJob: Job? = null
+    private const val PREFS = "app_updates"
+    private const val CHECKED_AT = "quiet_checked_at"
+    private const val QUIET_INTERVAL_MS = 4 * 60 * 60 * 1000L
 
     fun installed(context: Context): InstalledVersion {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -111,8 +116,37 @@ object AppUpdater {
         File(context.cacheDir, DIR).deleteRecursively()
     }
 
+    /**
+     * Looks for a newer version in the background when the app starts, at most every four hours.
+     * It never shows "Checking" and stays silent when it fails; when it finds one, the state turns
+     * Available, which the update popup and Settings both show.
+     */
+    fun checkQuietly(context: Context) {
+        if (job?.isActive == true || quietJob?.isActive == true || _state.value != UpdateState.Idle) return
+        val app = context.applicationContext
+        if (installed(app).isDev) return
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong(CHECKED_AT, 0L) in 0 until QUIET_INTERVAL_MS) return
+        quietJob = scope.launch {
+            try {
+                val latest = withContext(Dispatchers.IO) { fetchLatest() }
+                prefs.edit().putLong(CHECKED_AT, now).apply()
+                if (_state.value == UpdateState.Idle && latest.isNewerThan(installed(app))) {
+                    release = latest
+                    _state.value = UpdateState.Available(latest.label, latest.sizeBytes, latest.notes)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Silent: the next start tries again, and Check for updates shows any error.
+            }
+        }
+    }
+
     fun check(context: Context) {
         if (job?.isActive == true) return
+        quietJob?.cancel()
         val app = context.applicationContext
         job = scope.launch {
             _state.value = UpdateState.Checking
