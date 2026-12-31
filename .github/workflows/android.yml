@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # to publish a GitHub Release for each version tag
+  contents: write  # to create version tags and publish their GitHub Releases
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -45,14 +45,30 @@ jobs:
             echo "::warning::No RELEASE_KEYSTORE_BASE64 secret: signed with the test key, no release published."
           fi
 
-      # On a version tag, the tag is the app's versionName. Other builds are "dev" and publish nothing.
+      # Releases come from the VERSION file. When main holds a version that has no release yet,
+      # this build becomes that release: CI creates the vX.Y.Z tag itself. A pushed vX.Y.Z tag
+      # releases too. Every other build is a "dev" build and publishes nothing.
       - name: Version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          ver=""
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::Version tags look like v1.2.3, not $GITHUB_REF_NAME"; exit 1
+            ver="${GITHUB_REF_NAME#v}"
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            ver="$(tr -d '[:space:]' < VERSION)"
+            if gh release view "v$ver" >/dev/null 2>&1; then
+              echo "v$ver is already released; raise VERSION to publish a new one."
+              ver=""
             fi
-            echo "VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$ver" ]; then
+            if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Versions look like 1.2.3, not $ver"; exit 1
+            fi
+            echo "VERSION_NAME=$ver" >> "$GITHUB_ENV"
+            echo "tag=v$ver" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Release APK
@@ -71,14 +87,15 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
-      # A version tag (v1.2.3) is the only thing that publishes. Its APK is named
+      # Publishes the release that the Version step picked. Its APK is named
       # raindrop-1.2.3-<versionCode>.apk; the in-app updater reads the versionCode from that name.
       - name: Publish release
-        if: steps.key.outputs.signed == 'true' && github.ref_type == 'tag'
+        if: steps.key.outputs.signed == 'true' && steps.version.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          ver="${GITHUB_REF_NAME#v}"
+          ver="${TAG#v}"
           code="${{ github.run_number }}"
           apk="$RUNNER_TEMP/raindrop-$ver-$code.apk"
           cp app/build/outputs/apk/release/*.apk "$apk"
@@ -86,13 +103,13 @@ jobs:
           if ! grep -q '^v' <<<"$tags" && grep -q '^build-' <<<"$tags"; then
             # First version tag. Builds from before tags only understand build-<number> releases,
             # so the same APK also goes out once as build-<code> (marked latest) for them to find.
-            gh release create "$GITHUB_REF_NAME" "$apk" --title "$ver" --generate-notes --latest=false
+            gh release create "$TAG" "$apk" --title "$ver" --target "$GITHUB_SHA" --generate-notes --latest=false
             gh release create "build-$code" "$apk" --title "$ver" --target "$GITHUB_SHA" --latest \
               --notes "Version $ver, for phones still on a build from before version tags."
             { grep '^build-' <<<"$tags" || true; } | xargs -r -n1 gh release delete --cleanup-tag --yes
           else
-            gh release create "$GITHUB_REF_NAME" "$apk" --title "$ver" --generate-notes --latest \
-              || gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+            gh release create "$TAG" "$apk" --title "$ver" --target "$GITHUB_SHA" --generate-notes --latest \
+              || gh release upload "$TAG" "$apk" --clobber
             # Every phone has a tag-aware build by now, so the old build-<number> releases can go.
             { grep '^build-' <<<"$tags" || true; } | xargs -r -n1 gh release delete --cleanup-tag --yes
           fi

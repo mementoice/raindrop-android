@@ -113,7 +113,7 @@ version:
 - Navigation, Coil, Material 3 and icon calls were checked against those libraries' published
   sources.
 
-GitHub Actions builds on every push to `main` and `dev` and on version tags (`.github/workflows/android.yml`), the same way as
+GitHub Actions builds on every push to `main` and `dev` (`.github/workflows/android.yml`), the same way as
 the Arc app: one job that builds the signed, R8-shrunk release APK and uploads it as `app-release`.
 
 ## Updates
@@ -126,18 +126,18 @@ start. The code is in `platform/AppUpdater.kt`.
 
 ### Versions and releases
 
-Work goes on the `dev` branch. Pushes to `dev` and `main` build an APK (an Actions artifact) but
-publish nothing. A release happens only when a version tag such as `v1.2.3` is pushed: CI builds
-the signed APK, uses the tag as the app's `versionName` (Settings shows "Version 1.2.3"), and
-publishes a GitHub Release named `1.2.3` with the APK attached as `<app>-1.2.3-<versionCode>.apk`.
+Work goes on the `dev` branch, and branch pushes build an APK (an Actions artifact) without
+publishing anything. The version lives in the `VERSION` file. When `main` holds a version that has
+no release yet, its build becomes that release: CI creates the `v1.2.3` tag, uses it as the app's
+`versionName` (Settings shows "Version 1.2.3"), and publishes a GitHub Release named `1.2.3` with
+the APK attached as `<app>-1.2.3-<versionCode>.apk`. Pushing a `v1.2.3` tag by hand also releases.
 The `versionCode` is still the Actions run number, so it always rises and updates install over
 older builds; the in-app updater compares by it. Builds not made from a tag show
 "Development build".
 
 Versions follow semantic versioning, starting at `v1.0.0`: bump the patch (`1.0.1`) for fixes
 and small tweaks, the minor (`1.1.0`) for new features, and the major (`2.0.0`) only for a big
-redesign. To release: merge `dev` into `main`, then tag `main` with the next version and push
-the tag.
+redesign. To release: raise `VERSION` on `dev`, then merge `dev` into `main`.
 
 The first version tag also publishes a one-off `build-<versionCode>` release, because builds
 from before version tags only look for `build-<number>` releases. Older `build-*` releases are
