@@ -2,12 +2,13 @@ name: Android build
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write  # to publish each main build as a GitHub Release
+  contents: write  # to publish a GitHub Release for each version tag
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -44,6 +45,16 @@ jobs:
             echo "::warning::No RELEASE_KEYSTORE_BASE64 secret: signed with the test key, no release published."
           fi
 
+      # On a version tag, the tag is the app's versionName. Other builds are "dev" and publish nothing.
+      - name: Version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Version tags look like v1.2.3, not $GITHUB_REF_NAME"; exit 1
+            fi
+            echo "VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          fi
+
       - name: Release APK
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -60,19 +71,28 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
-      # Every signed build of main becomes a GitHub Release tagged build-<run number>, which is
-      # also the versionCode. Settings > Check for updates in the app installs the newest one.
+      # A version tag (v1.2.3) is the only thing that publishes. Its APK is named
+      # raindrop-1.2.3-<versionCode>.apk; the in-app updater reads the versionCode from that name.
       - name: Publish release
-        if: steps.key.outputs.signed == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: steps.key.outputs.signed == 'true' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          n="${{ github.run_number }}"
-          apk="$RUNNER_TEMP/raindrop-$n.apk"
+          ver="${GITHUB_REF_NAME#v}"
+          code="${{ github.run_number }}"
+          apk="$RUNNER_TEMP/raindrop-$ver-$code.apk"
           cp app/build/outputs/apk/release/*.apk "$apk"
-          git log -1 --format=%B > "$RUNNER_TEMP/notes.md"
-          gh release create "build-$n" "$apk" --title "Build $n" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest \
-            || gh release upload "build-$n" "$apk" --clobber
-          # Keep the ten newest builds.
-          gh release list --limit 100 --exclude-drafts --json tagName --jq '.[10:][].tagName' \
-            | xargs -r -n1 gh release delete --cleanup-tag --yes
+          tags="$(gh release list --limit 100 --exclude-drafts --json tagName --jq '.[].tagName')"
+          if ! grep -q '^v' <<<"$tags" && grep -q '^build-' <<<"$tags"; then
+            # First version tag. Builds from before tags only understand build-<number> releases,
+            # so the same APK also goes out once as build-<code> (marked latest) for them to find.
+            gh release create "$GITHUB_REF_NAME" "$apk" --title "$ver" --generate-notes --latest=false
+            gh release create "build-$code" "$apk" --title "$ver" --target "$GITHUB_SHA" --latest \
+              --notes "Version $ver, for phones still on a build from before version tags."
+            { grep '^build-' <<<"$tags" || true; } | xargs -r -n1 gh release delete --cleanup-tag --yes
+          else
+            gh release create "$GITHUB_REF_NAME" "$apk" --title "$ver" --generate-notes --latest \
+              || gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+            # Every phone has a tag-aware build by now, so the old build-<number> releases can go.
+            { grep '^build-' <<<"$tags" || true; } | xargs -r -n1 gh release delete --cleanup-tag --yes
+          fi

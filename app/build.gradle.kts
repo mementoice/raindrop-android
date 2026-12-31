@@ -24,7 +24,7 @@ android {
         targetSdk = 37
         // CI numbers each build, so a newer APK always installs over an older one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "0.1.0"
+        versionName = System.getenv("VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "dev"
 
         // The API the app talks to. CI builds one test APK against a stand-in server on the
         // emulator's host (scripts/mock_raindrop.py) to exercise the real-data path; every other
