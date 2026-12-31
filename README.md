@@ -63,9 +63,8 @@ states, generated into `ui/icons/Phosphor.kt`; see `third_party/phosphor`.
 
 - **Judge it on the release APK.** Debug builds run Compose unoptimised and feel noticeably
   slower. The release build has R8 full mode with resource shrinking, a Baseline Profile and
-  profileinstaller. CI signs the release build with a fixed test key (`signing/`), so each new build
-  installs over the last; use a real upload key, kept out of this repository, before publishing.
-  The debug build installs as a separate app ("com.dinesh.raindrop.debug").
+  profileinstaller. CI signs the release build with the private release key (see Updates below),
+  so each new build installs over the last. The debug build installs as a separate app ("com.dinesh.raindrop.debug").
 - Lists: stable keys and `contentType` on every lazy list, skeleton rows while the first page
   loads, `animateItem` on collection rows.
 - State: UI state classes are `@Immutable`, `compose-stability.conf` marks the models, lists and
@@ -116,6 +115,20 @@ version:
 
 GitHub Actions builds on every push to `main` (`.github/workflows/android.yml`), the same way as
 the Arc app: one job that builds the signed, R8-shrunk release APK and uploads it as `app-release`.
+
+## Updates
+
+Every build of `main` is published as a GitHub Release tagged `build-<run number>`, with the APK
+attached; the run number is also the app's `versionCode`. **Settings > Check for updates** asks
+GitHub for the latest release, downloads the APK into the app's cache, opens Android's installer
+(the first time, Android asks to allow installs from this app) and deletes the file on the next
+start. Only the ten newest releases are kept. The code is in `platform/AppUpdater.kt`.
+
+The release key is private. It exists only as two GitHub Actions secrets:
+`RELEASE_KEYSTORE_BASE64` (the PKCS12 keystore, base64, key alias `release`) and
+`RELEASE_KEYSTORE_PASSWORD`. Without them, as on pull requests, the release build falls back to
+the test key in `signing/` and nothing is published. Android only installs an update signed with
+the same key as the installed app, so a lost key means one uninstall and a fresh install.
 Unit tests and the emulator smoke test (`scripts/smoke-test.sh`) no longer run in CI; run
 `./gradlew testDebugUnitTest` locally when they're wanted. The lint pass inside release builds is
 off for speed; run `./gradlew lint` when it's wanted.

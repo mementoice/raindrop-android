@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write  # to publish each main build as a GitHub Release
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -25,13 +28,51 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # The private release key lives only in the RELEASE_KEYSTORE_BASE64 and
+      # RELEASE_KEYSTORE_PASSWORD secrets. Without them (pull requests, forks) the build falls back
+      # to the test key and nothing is published.
+      - name: Release key
+        id: key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No RELEASE_KEYSTORE_BASE64 secret: signed with the test key, no release published."
+          fi
+
       - name: Release APK
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: ./gradlew --stacktrace :app:assembleRelease
 
-      # R8-shrunk and signed with the fixed test key in signing/, so new builds install over old ones.
+      - name: Remove the release key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+
       - name: Upload release APK
         uses: actions/upload-artifact@v5
         with:
           name: app-release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      # Every signed build of main becomes a GitHub Release tagged build-<run number>, which is
+      # also the versionCode. Settings > Check for updates in the app installs the newest one.
+      - name: Publish release
+        if: steps.key.outputs.signed == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n="${{ github.run_number }}"
+          apk="$RUNNER_TEMP/raindrop-$n.apk"
+          cp app/build/outputs/apk/release/*.apk "$apk"
+          git log -1 --format=%B > "$RUNNER_TEMP/notes.md"
+          gh release create "build-$n" "$apk" --title "Build $n" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest \
+            || gh release upload "build-$n" "$apk" --clobber
+          # Keep the ten newest builds.
+          gh release list --limit 100 --exclude-drafts --json tagName --jq '.[10:][].tagName' \
+            | xargs -r -n1 gh release delete --cleanup-tag --yes

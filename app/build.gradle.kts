@@ -6,6 +6,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Set by CI from the RELEASE_KEYSTORE_BASE64 secret; absent everywhere else.
+val releaseKeystore: File? = System.getenv("RELEASE_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+
 android {
     namespace = "com.dinesh.raindrop"
     // Compose 1.13 (BOM 2026.11.01) needs the Android 17 minor SDK release, API 37.1.
@@ -32,12 +35,23 @@ android {
     }
 
     signingConfigs {
-        // One fixed test key for every build, so updates install in place. See signing/README.md.
+        // The throwaway test key for debug builds, and for release builds made without the
+        // private key (pull requests, local builds). See signing/README.md.
         create("test") {
             storeFile = rootProject.file("signing/test.keystore")
             storePassword = "android"
             keyAlias = "raindroptest"
             keyPassword = "android"
+        }
+        // The private release key. It lives only in GitHub Actions secrets; CI decodes it to a
+        // temporary file and passes the path and password in these variables.
+        if (releaseKeystore != null) {
+            create("private") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "release"
+                keyPassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+            }
         }
     }
 
@@ -54,9 +68,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the test key so the release build installs for testing. Swap in a
-            // real upload key (kept out of the repository) before publishing anywhere.
-            signingConfig = signingConfigs.getByName("test")
+            // CI signs with the private key and publishes the APK as a GitHub Release, which
+            // Settings > Check for updates installs. Without the key it falls back to the test key.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "private" else "test")
         }
     }
 

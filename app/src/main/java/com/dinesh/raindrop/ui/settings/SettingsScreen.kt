@@ -31,6 +31,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -72,6 +73,9 @@ import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.data.model.User
 import com.dinesh.raindrop.data.settings.DarkMode
 import com.dinesh.raindrop.data.settings.Palette
+import com.dinesh.raindrop.platform.AppUpdater
+import com.dinesh.raindrop.platform.UpdateState
+import com.dinesh.raindrop.platform.ui
 import com.dinesh.raindrop.ui.common.formatBytes
 import com.dinesh.raindrop.ui.common.toggle
 import com.dinesh.raindrop.ui.components.FrostedHeader
@@ -179,9 +183,10 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
             }
 
             SettingsGroup("About") {
-                Segment(0, 1) {
+                Segment(0, 2) {
                     SettingsRow(icon = Ph.Info, title = "Version", supporting = deps.appVersion)
                 }
+                Segment(1, 2) { UpdateRow() }
             }
 
             Button(
@@ -210,6 +215,37 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 TextButton(onClick = { confirmSignOut = false; vm.signOut() }) { Text("Sign out") }
             },
             dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** Check for updates: finds the newest CI build on GitHub, downloads it and opens the installer. */
+@Composable
+private fun UpdateRow() {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val state by AppUpdater.state.collectAsStateWithLifecycle()
+    val installed = remember { AppUpdater.installedBuild(context) }
+    val ui = state.ui(installed)
+    SettingsRow(
+        icon = Ph.ArrowsClockwise,
+        title = "Check for updates",
+        supporting = ui.summary,
+        trailing = {
+            FilledTonalButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    ui.onClick(context)
+                },
+                enabled = ui.enabled,
+            ) { Text(ui.button) }
+        },
+    )
+    val downloading = state as? UpdateState.Downloading
+    if (downloading != null) {
+        LinearWavyProgressIndicator(
+            progress = { downloading.progress },
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         )
     }
 }

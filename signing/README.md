@@ -1,9 +1,9 @@
 # Test signing key
 
-`test.keystore` signs the debug and release APKs that CI builds, so every build carries the same
-key and installs over the one before it. Without it, each CI run makes a fresh debug key, and
-Android refuses to install a build over one signed with a different key.
+`test.keystore` signs debug builds, and release builds made without the private release key
+(pull requests and local builds). It is a throwaway key with a public password (`android`), the
+same as Android's own debug key, so **never** ship an APK signed with it.
 
-It is a throwaway key for testing, with a public password (`android`), the same as Android's own
-debug key. **Never publish an app signed with it.** For the Play Store or any public release,
-create a real upload key, keep it out of this repository, and pass it to the build from CI secrets.
+Builds of `main` are signed with the private release key, which lives only in GitHub Actions
+secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`) and never in this repository.
+See "Updates" in the main README.
