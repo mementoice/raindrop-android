@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.dinesh.raindrop.data.LocalAppDependencies
 import com.dinesh.raindrop.platform.CrashGuard
 import com.dinesh.raindrop.platform.CustomTabsUriHandler
+import com.dinesh.raindrop.platform.WhatsNewAfterUpdate
 import com.dinesh.raindrop.ui.recovery.RecoveryScreen
 import kotlinx.coroutines.launch
 import com.dinesh.raindrop.ui.navigation.RaindropNavHost
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity() {
                         )
                     } else {
                         RaindropNavHost()
+                        WhatsNewAfterUpdate()
                     }
                 }
             }

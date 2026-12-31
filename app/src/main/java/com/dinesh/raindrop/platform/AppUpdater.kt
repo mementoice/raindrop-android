@@ -47,7 +47,8 @@ sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
     data object UpToDate : UpdateState
-    data class Available(val version: String?, val sizeBytes: Long) : UpdateState
+    /** [notes] are the release's changes from CHANGELOG.md, when they could be read. */
+    data class Available(val version: String?, val sizeBytes: Long, val notes: String? = null) : UpdateState
     data class Downloading(val version: String?, val progress: Float) : UpdateState
     /** Android needs "Install unknown apps" switched on for this app first. */
     data class NeedsPermission(val version: String?) : UpdateState
@@ -118,7 +119,7 @@ object AppUpdater {
             _state.value = try {
                 val latest = withContext(Dispatchers.IO) { fetchLatest() }
                 release = latest
-                if (latest.isNewerThan(installed(app))) UpdateState.Available(latest.label, latest.sizeBytes)
+                if (latest.isNewerThan(installed(app))) UpdateState.Available(latest.label, latest.sizeBytes, latest.notes)
                 else UpdateState.UpToDate
             } catch (e: CancellationException) {
                 throw e
@@ -230,7 +231,8 @@ object AppUpdater {
                             assetName = name,
                             url = asset.getString("browser_download_url"),
                             sizeBytes = asset.optLong("size"),
-                        ) ?: throw UpdateError("The latest release has no version")
+                        )?.copy(notes = json.optString("body").trim().takeIf { it.isNotEmpty() })
+                            ?: throw UpdateError("The latest release has no version")
                     }
                 }
             }
@@ -260,7 +262,19 @@ object AppUpdater {
             assetName = Uri.decode(path.substringAfterLast('/')),
             url = "https://github.com$path",
             sizeBytes = 0,
-        ) ?: throw UpdateError("The latest release has no version")
+        )?.let { it.copy(notes = it.name?.let(::changelogNotes)) }
+            ?: throw UpdateError("The latest release has no version")
+    }
+
+    /** That version's section of CHANGELOG.md on main, for the github.com route, which has no notes. */
+    private fun changelogNotes(version: String): String? = try {
+        val request = Request.Builder().url("https://github.com/$REPO/raw/main/CHANGELOG.md").build()
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) null
+            else ReleaseNotes.section(checkNotNull(response.body).string(), version)
+        }
+    } catch (_: IOException) {
+        null
     }
 
     private suspend fun download(app: Context, target: UpdateRelease, onProgress: (Float) -> Unit): File {
@@ -320,6 +334,7 @@ data class UpdateRelease(
     val name: String?,
     val url: String,
     val sizeBytes: Long,
+    val notes: String? = null,
 ) {
     /** What Settings shows. Only very old releases have no version name. */
     val label: String? get() = name

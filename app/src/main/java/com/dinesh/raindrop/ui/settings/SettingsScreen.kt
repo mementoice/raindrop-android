@@ -75,6 +75,7 @@ import com.dinesh.raindrop.data.settings.DarkMode
 import com.dinesh.raindrop.data.settings.Palette
 import com.dinesh.raindrop.platform.AppUpdater
 import com.dinesh.raindrop.platform.UpdateState
+import com.dinesh.raindrop.platform.UpdateNotes
 import com.dinesh.raindrop.platform.ui
 import com.dinesh.raindrop.ui.common.formatBytes
 import com.dinesh.raindrop.ui.common.toggle
@@ -248,6 +249,7 @@ private fun UpdateRow() {
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         )
     }
+    UpdateNotes(state, installed, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
 }
 
 /** Who is signed in: the initial in a scalloped Expressive shape, name, email and plan. */

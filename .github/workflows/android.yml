@@ -99,16 +99,23 @@ jobs:
           code="${{ github.run_number }}"
           apk="$RUNNER_TEMP/raindrop-$ver-$code.apk"
           cp app/build/outputs/apk/release/*.apk "$apk"
+          # The release notes are this version's section of CHANGELOG.md (what the app shows too).
+          notes="$RUNNER_TEMP/notes.md"
+          awk -v v="$ver" '/^## /{p = ($2 == v || $2 == "v" v); next} p' CHANGELOG.md > "$notes" 2>/dev/null || true
+          if [ -s "$notes" ]; then notes_args=(--notes-file "$notes"); else
+            echo "::warning::CHANGELOG.md has no section for $ver; using GitHub's generated notes."
+            notes_args=(--generate-notes)
+          fi
           tags="$(gh release list --limit 100 --exclude-drafts --json tagName --jq '.[].tagName')"
           if ! grep -q '^v' <<<"$tags" && grep -q '^build-' <<<"$tags"; then
             # First version tag. Builds from before tags only understand build-<number> releases,
             # so the same APK also goes out once as build-<code> (marked latest) for them to find.
-            gh release create "$TAG" "$apk" --title "$ver" --target "$GITHUB_SHA" --generate-notes --latest=false
+            gh release create "$TAG" "$apk" --title "$ver" --target "$GITHUB_SHA" "${notes_args[@]}" --latest=false
             gh release create "build-$code" "$apk" --title "$ver" --target "$GITHUB_SHA" --latest \
               --notes "Version $ver, for phones still on a build from before version tags."
             { grep '^build-' <<<"$tags" || true; } | xargs -r -n1 gh release delete --cleanup-tag --yes
           else
-            gh release create "$TAG" "$apk" --title "$ver" --target "$GITHUB_SHA" --generate-notes --latest \
+            gh release create "$TAG" "$apk" --title "$ver" --target "$GITHUB_SHA" "${notes_args[@]}" --latest \
               || gh release upload "$TAG" "$apk" --clobber
             # Every phone has a tag-aware build by now, so the old build-<number> releases can go.
             { grep '^build-' <<<"$tags" || true; } | xargs -r -n1 gh release delete --cleanup-tag --yes
